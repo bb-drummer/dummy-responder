@@ -2,7 +2,7 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 
 export default withMermaid({
   lang: 'en-US',
-  title: 'Dummy Responder',
+  title: '[dummy-responder]',
   description: 'Configurable Mock Service for Testing',
   //srcDir: './website',
   outDir: '../dist',
@@ -10,18 +10,17 @@ export default withMermaid({
     head: [['link', { rel: 'icon', href: '/favicon.ico' }]],
     lastUpdated: true,
     editLink: {
-      pattern: 'https://github.com/your-org/dummy-responder/edit/main/website/docs/:path',
-      text: 'Edit this page on GitHub'
+      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/edit/main/website/docs/:path',
+      text: 'Edit this page on GitLab'
     },
     search: {
       provider: 'local'
     },
     footer: {
-      message: 'Released under the MIT License.',
-      copyright: 'Copyright © 2024 Dummy Responder Project'
+      message: 'Released under the MIT License... (see LICENSE.md)',
+      copyright: 'Copyright © 2025 [bjoernbartels.earth]'
     },
     nav: [
-      { text: 'Home', link: '/' },
       { text: 'User Guide', link: '/user-guide' },
       { text: 'Documentation', link: '/arc42' },
       { text: 'Developer Guide', link: '/developer-guide' },
@@ -30,16 +29,16 @@ export default withMermaid({
     sidebar: [
       {
         text: 'Getting Started',
+        collapsed: false,
         items: [
-          { text: 'Overview', link: '/' },
           { text: 'User Guide', link: '/user-guide' },
           { text: 'Quick Examples', link: '/user-guide#quick-start' }
         ]
       },
       {
         text: 'Documentation',
+        collapsed: true,
         items: [
-          { text: 'User Guide', link: '/user-guide' },
           { text: 'Configuration Reference', link: '/configuration' },
           { text: 'Architecture (arc42)', link: '/arc42' },
           { text: 'Product Requirements', link: '/prd' },
@@ -48,6 +47,7 @@ export default withMermaid({
       },
       {
         text: 'Development',
+        collapsed: true,
         items: [
           { text: 'Developer Guide', link: '/developer-guide' },
           { text: 'Contributing', link: '/developer-guide#contributing' },
@@ -56,15 +56,16 @@ export default withMermaid({
       },
       {
         text: 'External Links',
+        collapsed: true,
         items: [
-          { text: 'GitHub Repository', link: 'https://github.com/your-org/dummy-responder' },
+          { text: 'GitHub Repository', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' },
           { text: 'Docker Hub', link: 'https://hub.docker.com/r/your-org/dummy-responder' },
-          { text: 'Issues & Support', link: 'https://github.com/your-org/dummy-responder/issues' }
+          { text: 'Issues & Support', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues' }
         ]
       },
       {
         text: 'Legacy',
-        collapsed: true,
+        collapsed: false,
         items: [
           { text: 'Code of Conduct', link: '/CODE-OF-CONDUCT' },
           { text: 'Contributing', link: '/CONTRIBUTING' },

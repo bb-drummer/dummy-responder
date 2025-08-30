@@ -1,6 +1,6 @@
 # Configuration Reference
 
-The Dummy Responder supports multiple configuration methods to give you maximum flexibility. This reference covers all available configuration options and how to use them.
+The [dummy-responder] supports multiple configuration methods to give you maximum flexibility. This reference covers all available configuration options and how to use them.
 
 ## Configuration Methods
 
@@ -98,7 +98,7 @@ The configuration file uses YAML format and supports comprehensive settings for 
 ### Complete Configuration Example
 
 ```yaml
-# Dummy Responder Configuration File
+# [dummy-responder] Configuration File
 # All options with their default values
 
 server:
@@ -371,7 +371,7 @@ curl http://localhost:8080/config | jq .websocket
 The service prints key configuration information on startup:
 
 ```
-🤖 Dummy Responder starting with configuration:
+🤖 [dummy-responder] starting with configuration:
    📡 Server: 0.0.0.0:8080
    📝 Log level: INFO
    🔗 Max connections: 1000
@@ -550,7 +550,7 @@ LOG_LEVEL=DEBUG ./dummy-responder
 
 # Output will show:
 # ✅ Configuration loaded from config.yml
-# 🤖 Dummy Responder starting with configuration:
+# 🤖 [dummy-responder] starting with configuration:
 #    📡 Server: 0.0.0.0:8080
 #    📝 Log level: DEBUG
 #    📄 Config file: config.yml

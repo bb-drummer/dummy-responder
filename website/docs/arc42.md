@@ -1,4 +1,4 @@
-# Dummy Responder Service Architecture
+# [dummy-responder] Service Architecture
 
 **Version**: 1.0  
 **Status**: Active Development  
@@ -6,11 +6,11 @@
 
 ## Introduction and Goals
 
-The **Dummy Responder Service** is a lightweight, configurable mock service designed for comprehensive testing and development workflows. It provides simulation capabilities across multiple protocols (HTTP, WebSocket, SSE) with advanced configuration options for realistic testing scenarios.
+The **[dummy-responder] Service** is a lightweight, configurable mock service designed for comprehensive testing and development workflows. It provides simulation capabilities across multiple protocols (HTTP, WebSocket, SSE) with advanced configuration options for realistic testing scenarios.
 
 ### Requirements Overview
 
-The Dummy Responder must deliver flexible testing capabilities that enable:
+The [dummy-responder] must deliver flexible testing capabilities that enable:
 
 - **HTTP Response Simulation**: Configurable status codes, delays, failure rates, and content types
 - **Real-time Protocol Testing**: WebSocket and Server-Sent Events for real-time communication testing
@@ -38,11 +38,11 @@ The Dummy Responder must deliver flexible testing capabilities that enable:
 | **DevOps Engineers** | Container-ready deployment, Kubernetes integration, operational monitoring |
 | **Product Teams** | Stable testing environments, consistent behavior across development stages |
 
-### Dummy Responder Domain Scope
+### [dummy-responder] Domain Scope
 
 ```mermaid
 mindmap
-  root((Dummy Responder))
+  root(([dummy-responder]))
     HTTP Simulation
       Status Codes
       Response Delays
@@ -94,7 +94,7 @@ flowchart TB
         AutoTools[🤖 Automation Tools]
     end
     
-    subgraph DummyResponder["🎯 Dummy Responder"]
+    subgraph DummyResponder["🎯 [dummy-responder]"]
         HTTPHandlers[🌐 HTTP Handlers]
         WSHandlers[⚡ WebSocket Handlers]
         SSEHandlers[📡 SSE Handlers]
@@ -136,7 +136,7 @@ flowchart TB
 
 **Business Context Description:**
 
-The Dummy Responder Service operates as a essential testing infrastructure component within development and QA workflows. It serves multiple user types with distinct testing requirements:
+The [dummy-responder] Service operates as a essential testing infrastructure component within development and QA workflows. It serves multiple user types with distinct testing requirements:
 
 - **Development Teams** leverage HTTP handlers for API mocking during development, interactive testing pages for manual verification, and comprehensive documentation for integration guidance
 - **QA Engineers** utilize WebSocket and SSE handlers for real-time communication testing, failure simulation capabilities for edge case validation, and repeatable test scenarios for regression testing
@@ -155,7 +155,7 @@ flowchart TB
         LoadTestTools[📊 Load Testing Tools<br/>k6, Apache Bench, JMeter]
     end
     
-    subgraph "🎯 Dummy Responder Service"
+    subgraph "🎯 [dummy-responder] Service"
         HTTPServer[🌐 HTTP Server<br/>Go net/http with custom handlers]
         WSServer[⚡ WebSocket Server<br/>golang.org/x/net/websocket]
         SSEServer[📡 SSE Server<br/>HTTP streaming with event handling]
@@ -204,7 +204,7 @@ flowchart TB
 
 **Technical Context Description:**
 
-The Dummy Responder Service operates as a multi-protocol Go service providing comprehensive testing capabilities through distinct protocol handlers. It runs as a containerized microservice with flexible deployment options for local development, CI/CD pipelines, and Kubernetes environments.
+The [dummy-responder] Service operates as a multi-protocol Go service providing comprehensive testing capabilities through distinct protocol handlers. It runs as a containerized microservice with flexible deployment options for local development, CI/CD pipelines, and Kubernetes environments.
 
 External clients interact through multiple protocols: Testing Clients (Postman, curl, automated tools) communicate via HTTP/HTTPS for REST API simulation and testing, Web Browsers connect through WebSocket protocols for real-time communication testing and access interactive documentation interfaces, and Load Testing Tools utilize Server-Sent Events for streaming connection validation and performance testing.
 
@@ -240,7 +240,7 @@ Documentation and testing integration occurs through Swagger UI for interactive 
 
 ```mermaid
 flowchart TB
-    subgraph "🎯 Dummy Responder Service"
+    subgraph "🎯 [dummy-responder] Service"
         MainApp[📋 main.go<br/>Application entry point and coordination]
         ConfigSystem[⚙️ Configuration System<br/>Multi-layer config management]
         HTTPHandlers[🌐 HTTP Handlers<br/>REST API and response simulation]
@@ -268,7 +268,7 @@ flowchart TB
 
 **Level 1 Building Block Description:**
 
-The Dummy Responder Service follows a modular architecture with clear separation of concerns across six primary building blocks:
+The [dummy-responder] Service follows a modular architecture with clear separation of concerns across six primary building blocks:
 
 - **main.go** serves as the application entry point, handling startup sequence, graceful shutdown, and coordination between all service components
 - **Configuration System** manages the multi-layer configuration hierarchy (CLI → Environment → YAML → Defaults) and provides runtime introspection capabilities
@@ -490,7 +490,7 @@ sequenceDiagram
 ```mermaid
 flowchart TB
     subgraph "🐳 Container Runtime Environment"
-        subgraph "📦 Dummy Responder Container"
+        subgraph "📦 [dummy-responder] Container"
             Binary[🎯 Go Binary<br/>Single executable with all dependencies]
             ConfigFiles[📄 Configuration Files<br/>config.yml, environment-specific configs]
             Logs[📝 Log Output<br/>Structured JSON logs to stdout/stderr]
@@ -584,7 +584,7 @@ flowchart TB
 
 **Kubernetes Deployment Description:**
 
-The Dummy Responder deploys as a highly available service across multiple Kubernetes pods with automatic scaling and health monitoring. The deployment follows cloud-native patterns:
+The [dummy-responder] deploys as a highly available service across multiple Kubernetes pods with automatic scaling and health monitoring. The deployment follows cloud-native patterns:
 
 **Pod Architecture**: Each pod runs a single dummy-responder container with minimal resource requirements, enabling dense packing and efficient resource utilization across the cluster.
 
@@ -945,7 +945,7 @@ graph TB
 
 | Term | Definition |
 |------|------------|
-| **Dummy Responder** | The main service providing configurable mock responses |
+| **[dummy-responder]** | The main service providing configurable mock responses |
 | **SSE** | Server-Sent Events - HTTP-based event streaming |
 | **Failure Rate** | Percentage of requests that should return error responses |
 | **WebSocket** | Full-duplex communication protocol over HTTP |

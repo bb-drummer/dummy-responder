@@ -45,7 +45,7 @@ https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/blob/master/CODE-OF-
 ## Reporting Potential Security Issues
 
 If you have encountered a potential security vulnerability, please **DO NOT** report it on the public
-issue tracker: send it to us at [info@bjoernbartels.earth](mailto:info@bjoernbartels.net) instead.
+issue tracker: send it to us at [info@bjoernbartels.earth](mailto:info@bjoernbartels.earth) instead.
 We will work with you to verify the vulnerability and patch it as soon as possible.
 
 When reporting issues, please provide the following information:
@@ -58,8 +58,6 @@ We request that you contact us via the email address above and give the project
 contributors a chance to resolve the vulnerability and issue a new release prior
 to any public exposure; this helps protect users and provides them with a chance
 to upgrade and/or update in order to protect their applications.
-
-For sensitive email communications, please use [our PGP key](https://.../security-pgp-key.asc).
 
 
 ## Recommended Workflow for Contributions

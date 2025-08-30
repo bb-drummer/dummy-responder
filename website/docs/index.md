@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: "Dummy Responder"
+  name: "[dummy-responder]"
   text: "Configurable Mock Service"
   tagline: "Perfect for testing, load testing, and development workflows with HTTP, WebSocket & SSE support"
   image:
     src: /bg.png
-    alt: Dummy Responder
+    alt: [dummy-responder]
   actions:
     - theme: brand
       text: Get Started
@@ -41,7 +41,7 @@ features:
 
 footer:
   message: Released under the MIT License
-  copyright: Copyright © 2024 Dummy Responder Project
+  copyright: Copyright © 2024 [dummy-responder] Project
 ---
 
 ## Quick Start
@@ -108,7 +108,7 @@ eventSource.onmessage = (event) => {
 ## What Makes It Special?
 
 **🎯 Purpose-Built for Testing**  
-Unlike generic mock services, Dummy Responder is specifically designed for testing scenarios. It provides the exact features you need to simulate various network conditions, response patterns, and failure modes.
+Unlike generic mock services, [dummy-responder] is specifically designed for testing scenarios. It provides the exact features you need to simulate various network conditions, response patterns, and failure modes.
 
 **🔧 Zero Configuration Required**  
 Works out of the box with sensible defaults, but highly configurable when you need specific behaviors. No complex setup files or external dependencies.

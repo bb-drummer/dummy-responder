@@ -1,8 +1,8 @@
 # User Guide
 
-## Welcome to Dummy Responder
+## Welcome to [dummy-responder]
 
-Dummy Responder is a configurable mock service that helps you test your applications by providing predictable responses across HTTP, WebSocket, and Server-Sent Events protocols. Whether you're developing a new API client, testing error handling, or simulating network conditions, Dummy Responder makes it easy.
+[dummy-responder] is a configurable mock service that helps you test your applications by providing predictable responses across HTTP, WebSocket, and Server-Sent Events protocols. Whether you're developing a new API client, testing error handling, or simulating network conditions, [dummy-responder] makes it easy.
 
 ## Quick Start
 
@@ -21,11 +21,11 @@ docker-compose up
 
 ### Option 2: Pre-built Binary
 
-Download the latest binary for your platform from the [releases page](https://github.com/your-org/dummy-responder/releases):
+Download the latest binary for your platform from the [releases page](https://gitlab.bjoernbartels.earth/devops/dummy-responder/releases):
 
 ```bash
 # Download and run (example for Linux)
-wget https://github.com/your-org/dummy-responder/releases/latest/download/dummy-responder-linux-amd64
+wget https://gitlab.bjoernbartels.earth/devops/dummy-responder/releases/latest/download/dummy-responder-linux-amd64
 chmod +x dummy-responder-linux-amd64
 
 # Run with default settings (port 8080)
@@ -46,7 +46,7 @@ PORT=3000 ./dummy-responder-linux-amd64
 If you have Go installed:
 
 ```bash
-git clone https://github.com/your-org/dummy-responder.git
+git clone https://gitlab.bjoernbartels.earth/devops/dummy-responder.git
 cd dummy-responder
 
 # Run with default port
@@ -469,7 +469,7 @@ docker-compose up
 
 ### CI/CD Pipeline Testing
 
-Use Dummy Responder in your CI/CD pipelines:
+Use [dummy-responder] in your CI/CD pipelines:
 
 ```yaml
 # GitHub Actions example
@@ -708,4 +708,4 @@ All examples and test scripts are available in the `examples/` directory:
 
 ---
 
-Have questions? Check our [FAQ](https://github.com/your-org/dummy-responder/wiki/FAQ) or [create an issue](https://github.com/your-org/dummy-responder/issues) for support.
+Have questions? Check our [FAQ](https://gitlab.bjoernbartels.earth/devops/dummy-responder/wiki/FAQ) or [create an issue](https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues) for support.

@@ -10,7 +10,7 @@
 
 ## Overview
 
-The **Dummy Responder** is a configurable mock service designed to simulate various HTTP, WebSocket, and Server-Sent Events scenarios for testing and development workflows. The service enables development teams to test their applications against predictable, controllable backend responses without requiring complex setup or external dependencies.
+The **[dummy-responder]** is a configurable mock service designed to simulate various HTTP, WebSocket, and Server-Sent Events scenarios for testing and development workflows. The service enables development teams to test their applications against predictable, controllable backend responses without requiring complex setup or external dependencies.
 
 ### Problem Statement
 
@@ -100,7 +100,7 @@ Sarah is developing a new microservice that needs to integrate with a third-part
 Marcus needs to test a new dashboard that displays real-time data via WebSocket connections and handles various connection states.
 
 **Journey**:
-1. Marcus starts the dummy responder: `make run`
+1. Marcus starts the [dummy-responder]: `make run`
 2. He opens the WebSocket test page at `http://localhost:8080/test-ws.html`
 3. He simulates connection drops and reconnection scenarios
 4. He tests different message types and validates UI responses
@@ -176,21 +176,21 @@ Lisa needs to set up a consistent testing environment for load testing the compa
 Feature: Configurable HTTP Responses
 
   Scenario: Developer configures custom status code
-    Given the Dummy Responder service is running on port 8080
+    Given the [dummy-responder] service is running on port 8080
     And the service is healthy
     When a Developer sends GET request to "/?status=201"
     Then the response status code is 201
     And the response is received within 100ms
 
   Scenario: QA Engineer simulates network delay
-    Given the Dummy Responder service is running
+    Given the [dummy-responder] service is running
     When a QA Engineer sends GET request to "/?delay=2s&status=200"
     Then the response takes approximately 2 seconds
     And the response status code is 200
     And the response body contains "Hello, World!"
 
   Scenario: Developer tests JSON responses  
-    Given the Dummy Responder service is running
+    Given the [dummy-responder] service is running
     When a Developer sends GET request to "/?content-type=json"
     Then the response Content-Type header is "application/json"
     And the response body contains valid JSON
@@ -202,7 +202,7 @@ Feature: Configurable HTTP Responses
 Feature: WebSocket Communication
 
   Scenario: Frontend Developer establishes WebSocket connection
-    Given the Dummy Responder service is running
+    Given the [dummy-responder] service is running
     When a Frontend Developer connects to WebSocket endpoint "/ws"
     Then the WebSocket connection is established successfully
     And the client receives a welcome message
@@ -220,7 +220,7 @@ Feature: WebSocket Communication
 Feature: Server-Sent Events
 
   Scenario: Frontend Developer subscribes to event stream
-    Given the Dummy Responder service is running
+    Given the [dummy-responder] service is running
     When a Frontend Developer sends GET to "/events" with Accept header "text/event-stream"
     Then an SSE connection is established
     And periodic events are received every 5 seconds  
@@ -233,7 +233,7 @@ Feature: Server-Sent Events
 Feature: API Documentation
 
   Scenario: User accesses interactive API documentation
-    Given the Dummy Responder service is running  
+    Given the [dummy-responder] service is running  
     When any User navigates to "/swagger/"
     Then the Swagger UI interface is displayed
     And all HTTP endpoints are documented with examples
@@ -253,7 +253,7 @@ graph TB
         Browser[Web Browser]
     end
     
-    subgraph "Dummy Responder Service"
+    subgraph "[dummy-responder] Service"
         Router[HTTP Router]
         WSHandler[WebSocket Handler]
         SSEHandler[SSE Handler]

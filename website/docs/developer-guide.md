@@ -2,7 +2,7 @@
 
 ## Getting Started
 
-Welcome to the Dummy Responder developer guide! This guide will help you understand the codebase, contribute to the project, and integrate the service into your own applications.
+Welcome to the [dummy-responder] developer guide! This guide will help you understand the codebase, contribute to the project, and integrate the service into your own applications.
 
 ## Prerequisites
 
@@ -995,4 +995,4 @@ LOG_LEVEL=DEBUG go run main.go
 
 ---
 
-Happy coding! If you have questions or need help, please check the [GitHub issues](https://github.com/your-org/dummy-responder/issues) or create a new issue.
+Happy coding! If you have questions or need help, please check the [GitHub issues](https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues) or create a new issue.
