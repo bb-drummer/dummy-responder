@@ -174,8 +174,7 @@ website:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
-    - cd website
-    - if [ -d "node_modules" ]; then rm -rf node_modules; rm -rf package-lock.json; fi
+    - cd website && ls -la node_modules/ && rm -rf node_modules && rm -rf package-lock.json;
     - npm install
     - ls -la node_modules/
     - npm run build
