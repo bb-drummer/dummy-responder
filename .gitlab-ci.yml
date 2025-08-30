@@ -174,8 +174,9 @@ website:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
-    - cd website && npm install
-    - cd website && npm run build
+    - cd website
+    - npm ci
+    - npm run build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
     - echo -e "TAG=`git describe --always --tags`" >> ${BUILD_INFO_FILE}
