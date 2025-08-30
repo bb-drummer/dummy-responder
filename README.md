@@ -473,4 +473,7 @@ This is a simple utility service. Feel free to extend it with:
 ---
 
 *Created: August 29, 2025*
+
 *A simple but powerful tool for testing and development* 🎯
+
+[https://gitlab.bjoernbartels.earth/devops/dummy-responder](https://gitlab.bjoernbartels.earth/devops/dummy-responder)

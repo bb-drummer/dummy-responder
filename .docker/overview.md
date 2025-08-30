@@ -236,6 +236,6 @@ Perfect for developers who need a reliable, configurable service for testing and
 
 ---
 
-**Repository**: [GitHub](https://github.com/your-org/dummy-responder)  
+**Repository**: [GitLab](https://gitlab.bjoernbartels.earth/devops/dummy-responder)  
 **Documentation**: Full README and examples included  
 **License**: MIT
