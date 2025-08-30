@@ -166,7 +166,7 @@ website:
     - init
   cache: {}
   variables:
-    BUILD_INFO_FILE: ./website/dist/build.txt
+    BUILD_INFO_FILE: ./dist/build.txt
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
