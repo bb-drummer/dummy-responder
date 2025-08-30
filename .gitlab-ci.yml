@@ -97,7 +97,7 @@ stages:
 #################
 
 variables:
-  BUILD_TARGET: bin
+  BUILD_TARGET: .
   BUILD_LABEL_TMPFILE: TMP_BUILD_LABEL
   ANSIBLE_HOST_KEY_CHECKING: 'false'
   ANSIBLE_FORCE_COLOR: 'true'
