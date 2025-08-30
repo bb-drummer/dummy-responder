@@ -1,0 +1,638 @@
+# User Guide
+
+## Welcome to Dummy Responder
+
+Dummy Responder is a configurable mock service that helps you test your applications by providing predictable responses across HTTP, WebSocket, and Server-Sent Events protocols. Whether you're developing a new API client, testing error handling, or simulating network conditions, Dummy Responder makes it easy.
+
+## Quick Start
+
+### Option 1: Docker (Recommended)
+
+The fastest way to get started is with Docker:
+
+```bash
+# Run with Docker
+docker run -p 8080:8080 dummy-responder
+
+# Or use Docker Compose
+curl -O https://raw.githubusercontent.com/your-org/dummy-responder/main/docker-compose.yml
+docker-compose up
+```
+
+### Option 2: Pre-built Binary
+
+Download the latest binary for your platform from the [releases page](https://github.com/your-org/dummy-responder/releases):
+
+```bash
+# Download and run (example for Linux)
+wget https://github.com/your-org/dummy-responder/releases/latest/download/dummy-responder-linux-amd64
+chmod +x dummy-responder-linux-amd64
+./dummy-responder-linux-amd64
+```
+
+### Option 3: Build from Source
+
+If you have Go installed:
+
+```bash
+git clone https://github.com/your-org/dummy-responder.git
+cd dummy-responder
+go run main.go
+```
+
+### Verify Installation
+
+Once running, test the service:
+
+```bash
+curl http://localhost:8080/
+# Response: Hello, World!
+
+curl http://localhost:8080/health
+# Response: {"status":"healthy","timestamp":"2024-12-19T10:30:00Z"}
+```
+
+## Basic Usage
+
+### Simple HTTP Requests
+
+The most basic usage is sending HTTP requests and receiving responses:
+
+```bash
+# Simple GET request
+curl http://localhost:8080/
+# Returns: Hello, World! (HTTP 200)
+
+# GET request with custom message
+curl "http://localhost:8080/?message=Custom+Response"
+# Returns: Custom Response (HTTP 200)
+```
+
+### Configuring Response Status Codes
+
+Use the `status` parameter to control the HTTP response code:
+
+```bash
+# Success responses
+curl "http://localhost:8080/?status=200"  # OK
+curl "http://localhost:8080/?status=201"  # Created
+curl "http://localhost:8080/?status=202"  # Accepted
+
+# Client error responses
+curl "http://localhost:8080/?status=400"  # Bad Request
+curl "http://localhost:8080/?status=401"  # Unauthorized
+curl "http://localhost:8080/?status=404"  # Not Found
+
+# Server error responses
+curl "http://localhost:8080/?status=500"  # Internal Server Error
+curl "http://localhost:8080/?status=503"  # Service Unavailable
+```
+
+### Adding Response Delays
+
+Simulate network latency or slow responses using the `delay` parameter:
+
+```bash
+# 2 second delay
+curl "http://localhost:8080/?delay=2s"
+
+# 500 millisecond delay
+curl "http://localhost:8080/?delay=500ms"
+
+# 1 minute delay (for timeout testing)
+curl "http://localhost:8080/?delay=1m"
+```
+
+### Different Content Types
+
+Control the response content type and format:
+
+```bash
+# JSON response
+curl "http://localhost:8080/?content-type=json"
+# Returns: {"message":"Hello, World!","timestamp":"2024-12-19T10:30:00Z"}
+
+# XML response
+curl "http://localhost:8080/?content-type=xml"
+# Returns: <?xml version="1.0"?><response><message>Hello, World!</message></response>
+
+# HTML response
+curl "http://localhost:8080/?content-type=html"
+# Returns: <html><body><h1>Hello, World!</h1></body></html>
+
+# Plain text (default)
+curl "http://localhost:8080/?content-type=text"
+# Returns: Hello, World!
+```
+
+## Advanced HTTP Features
+
+### Simulating Failures
+
+Test your error handling by simulating random failures:
+
+```bash
+# 20% chance of returning a 500 error
+curl "http://localhost:8080/?failure-rate=20"
+
+# 50% chance of failure with custom error status
+curl "http://localhost:8080/?failure-rate=50&failure-status=503"
+```
+
+### Combining Parameters
+
+You can combine multiple parameters for complex scenarios:
+
+```bash
+# JSON response with 2-second delay and 201 status
+curl "http://localhost:8080/?content-type=json&delay=2s&status=201"
+
+# Simulate slow, failing service
+curl "http://localhost:8080/?delay=5s&failure-rate=30&status=502"
+
+# Custom message with specific content type
+curl "http://localhost:8080/?message=Order+Created&content-type=json&status=201"
+```
+
+### Request Information Echo
+
+The service can echo back information about your request:
+
+```bash
+# Echo request headers and details
+curl "http://localhost:8080/?echo=true" -H "Authorization: Bearer token123"
+
+# Response includes your request details in JSON format
+```
+
+## WebSocket Communication
+
+### Basic WebSocket Connection
+
+Test WebSocket connections and messaging:
+
+```bash
+# Using wscat (install with: npm install -g wscat)
+wscat -c ws://localhost:8080/ws
+
+# Send messages and receive echoes
+> Hello WebSocket!
+< Echo: Hello WebSocket!
+< Broadcast: New client connected
+```
+
+### WebSocket Test Page
+
+Open the included test page in your browser:
+
+```bash
+# Open in your browser
+open http://localhost:8080/test-ws.html
+```
+
+The test page provides:
+- **Connection status indicator**
+- **Message sending interface** 
+- **Received message display**
+- **Connection controls** (connect/disconnect)
+
+### WebSocket with JavaScript
+
+```javascript
+// Connect to WebSocket
+const ws = new WebSocket('ws://localhost:8080/ws');
+
+// Handle connection open
+ws.onopen = function(event) {
+    console.log('Connected to WebSocket');
+    ws.send('Hello from JavaScript!');
+};
+
+// Handle incoming messages
+ws.onmessage = function(event) {
+    console.log('Received:', event.data);
+};
+
+// Handle errors
+ws.onerror = function(error) {
+    console.error('WebSocket error:', error);
+};
+
+// Handle connection close
+ws.onclose = function(event) {
+    console.log('WebSocket connection closed');
+};
+```
+
+## Server-Sent Events (SSE)
+
+### Basic SSE Connection
+
+Server-Sent Events provide a way to receive real-time updates from the server:
+
+```bash
+# Connect to SSE stream
+curl -N -H "Accept: text/event-stream" http://localhost:8080/events
+
+# You'll receive periodic events like:
+# data: {"timestamp":"2024-12-19T10:30:00Z","message":"Server time update","counter":1}
+# data: {"timestamp":"2024-12-19T10:30:05Z","message":"Server time update","counter":2}
+```
+
+### SSE Test Page
+
+Open the included SSE test page:
+
+```bash
+# Open in your browser
+open http://localhost:8080/test-sse.html
+```
+
+### SSE with JavaScript
+
+```javascript
+// Connect to SSE stream
+const eventSource = new EventSource('http://localhost:8080/events');
+
+// Handle incoming events
+eventSource.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+    console.log('SSE Event:', data);
+    
+    // Update your UI with the event data
+    document.getElementById('events').innerHTML += 
+        `<div>Time: ${data.timestamp}, Message: ${data.message}</div>`;
+};
+
+// Handle errors
+eventSource.onerror = function(error) {
+    console.error('SSE error:', error);
+};
+
+// Close connection when done
+// eventSource.close();
+```
+
+## Health and Status Endpoints
+
+### Health Check
+
+Monitor service health:
+
+```bash
+curl http://localhost:8080/health
+# Response: {"status":"healthy","timestamp":"2024-12-19T10:30:00Z","uptime":"2h30m"}
+```
+
+### API Documentation
+
+Access interactive API documentation:
+
+```bash
+# Open Swagger UI in browser
+open http://localhost:8080/swagger/
+
+# Get OpenAPI spec as JSON
+curl http://localhost:8080/swagger/doc.json
+
+# Get OpenAPI spec as YAML
+curl http://localhost:8080/swagger/doc.yaml
+```
+
+## Testing Scenarios
+
+### API Client Testing
+
+Test how your API client handles different scenarios:
+
+```bash
+# Test successful response
+curl "http://localhost:8080/?status=200&content-type=json"
+
+# Test client error handling
+curl "http://localhost:8080/?status=400&message=Invalid+request"
+
+# Test server error handling  
+curl "http://localhost:8080/?status=500&message=Database+unavailable"
+
+# Test timeout handling
+curl --max-time 2 "http://localhost:8080/?delay=5s"
+```
+
+### Load Testing Setup
+
+Prepare for load testing:
+
+```bash
+# Start multiple instances
+docker run -d -p 8081:8080 dummy-responder
+docker run -d -p 8082:8080 dummy-responder
+docker run -d -p 8083:8080 dummy-responder
+
+# Test with different response times
+curl "http://localhost:8081/?delay=100ms"  # Fast
+curl "http://localhost:8082/?delay=500ms"  # Medium  
+curl "http://localhost:8083/?delay=1s"     # Slow
+```
+
+### Error Rate Testing
+
+Test how your application handles various error rates:
+
+```bash
+# Low error rate (5%)
+curl "http://localhost:8080/?failure-rate=5"
+
+# Medium error rate (25%)
+curl "http://localhost:8080/?failure-rate=25"
+
+# High error rate (50%)
+curl "http://localhost:8080/?failure-rate=50"
+```
+
+## Configuration Options
+
+### Environment Variables
+
+Configure the service behavior with environment variables:
+
+```bash
+# Change the port
+PORT=9090 docker run -p 9090:9090 dummy-responder
+
+# Set log level
+LOG_LEVEL=DEBUG docker run -p 8080:8080 dummy-responder
+
+# Configure timeouts
+READ_TIMEOUT=30s WRITE_TIMEOUT=30s docker run -p 8080:8080 dummy-responder
+```
+
+### Docker Environment
+
+```bash
+# Using environment file
+echo "PORT=8080" > .env
+echo "LOG_LEVEL=INFO" >> .env
+docker run --env-file .env -p 8080:8080 dummy-responder
+
+# Using docker-compose with environment
+cat > docker-compose.yml << EOF
+version: '3.8'
+services:
+  dummy-responder:
+    image: dummy-responder
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - LOG_LEVEL=DEBUG
+      - MAX_CONNECTIONS=1000
+EOF
+
+docker-compose up
+```
+
+## Integration Examples
+
+### CI/CD Pipeline Testing
+
+Use Dummy Responder in your CI/CD pipelines:
+
+```yaml
+# GitHub Actions example
+- name: Start mock service
+  run: |
+    docker run -d -p 8080:8080 --name mock-service dummy-responder
+    
+- name: Wait for service
+  run: |
+    timeout 30 bash -c 'until curl -f http://localhost:8080/health; do sleep 1; done'
+    
+- name: Run integration tests
+  run: |
+    # Your tests here, pointing to http://localhost:8080
+    npm test
+    
+- name: Cleanup
+  run: docker stop mock-service
+```
+
+### Development Environment
+
+Set up a development environment with multiple services:
+
+```yaml
+# docker-compose.dev.yml
+version: '3.8'
+services:
+  # Main application
+  my-app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - API_URL=http://api-mock:8080
+      - WEBSOCKET_URL=ws://api-mock:8080/ws
+    depends_on:
+      - api-mock
+      
+  # Mock API service
+  api-mock:
+    image: dummy-responder
+    ports:
+      - "8080:8080"
+    environment:
+      - LOG_LEVEL=DEBUG
+      
+  # Mock slow service
+  slow-service:
+    image: dummy-responder
+    ports:
+      - "8081:8080"
+    environment:
+      - DEFAULT_DELAY=2s
+```
+
+### Testing Different Environments
+
+Simulate different environment conditions:
+
+```bash
+# Production-like environment (fast, reliable)
+docker run -d -p 8080:8080 \
+  -e LOG_LEVEL=WARN \
+  dummy-responder
+
+# Staging environment (moderate delays, some failures)
+docker run -d -p 8081:8080 \
+  -e DEFAULT_DELAY=200ms \
+  -e DEFAULT_FAILURE_RATE=5 \
+  dummy-responder
+
+# Development environment (slow, high failure rate)
+docker run -d -p 8082:8080 \
+  -e DEFAULT_DELAY=1s \
+  -e DEFAULT_FAILURE_RATE=20 \
+  -e LOG_LEVEL=DEBUG \
+  dummy-responder
+```
+
+## Monitoring and Logging
+
+### Viewing Logs
+
+```bash
+# Docker logs
+docker logs <container-name>
+
+# Follow logs in real-time
+docker logs -f <container-name>
+
+# Logs with timestamps
+docker logs -t <container-name>
+```
+
+### Understanding Log Output
+
+The service provides structured logging:
+
+```
+2024-12-19T10:30:00Z INFO  Server starting on port 8080
+2024-12-19T10:30:01Z INFO  Request: GET / from 192.168.1.100:54321
+2024-12-19T10:30:01Z DEBUG Query params: status=200, delay=0s
+2024-12-19T10:30:01Z INFO  Response: 200 OK (2ms)
+2024-12-19T10:30:15Z WARN  Simulated failure for request (failure-rate: 20%)
+2024-12-19T10:30:15Z INFO  Response: 500 Internal Server Error (1ms)
+```
+
+### Health Monitoring
+
+```bash
+# Basic health check
+curl http://localhost:8080/health
+
+# Health check with details
+curl http://localhost:8080/health?details=true
+
+# Using health check in monitoring
+while true; do
+  if curl -f http://localhost:8080/health > /dev/null 2>&1; then
+    echo "Service healthy"
+  else
+    echo "Service unhealthy"
+  fi
+  sleep 10
+done
+```
+
+## Troubleshooting
+
+### Common Issues
+
+**Service won't start on port 8080**
+```bash
+# Check what's using the port
+lsof -i :8080
+
+# Use a different port
+PORT=8090 docker run -p 8090:8090 dummy-responder
+```
+
+**WebSocket connections fail**
+```bash
+# Check if WebSocket endpoint is reachable
+curl -i -N \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Key: test" \
+  -H "Sec-WebSocket-Version: 13" \
+  http://localhost:8080/ws
+```
+
+**SSE stream doesn't work**
+```bash
+# Test SSE endpoint directly
+curl -N -H "Accept: text/event-stream" http://localhost:8080/events
+
+# Check if proxy/firewall is interfering
+curl -H "Cache-Control: no-cache" http://localhost:8080/events
+```
+
+**High memory usage**
+```bash
+# Check resource usage
+docker stats <container-name>
+
+# Restart with resource limits
+docker run -p 8080:8080 --memory=128m --cpus=0.5 dummy-responder
+```
+
+### Getting Help
+
+1. **Check the logs** for error messages
+2. **Test with curl** to isolate issues
+3. **Verify connectivity** with health checks
+4. **Check documentation** at `/swagger/`
+5. **Report issues** on GitHub with:
+   - Version information
+   - Configuration used
+   - Error messages
+   - Steps to reproduce
+
+### Debug Mode
+
+Enable debug logging for troubleshooting:
+
+```bash
+# Docker
+docker run -e LOG_LEVEL=DEBUG -p 8080:8080 dummy-responder
+
+# Binary
+LOG_LEVEL=DEBUG ./dummy-responder
+
+# Docker Compose
+environment:
+  - LOG_LEVEL=DEBUG
+```
+
+## Best Practices
+
+### Performance Testing
+- Start with low concurrency and gradually increase
+- Monitor both the service and your application
+- Use realistic delays and failure rates
+- Test timeout handling scenarios
+
+### Development Workflow
+- Use Docker Compose for consistent environments
+- Include health checks in your test scripts
+- Test both success and failure scenarios
+- Document your test scenarios
+
+### Production Considerations
+- Don't use in production environments
+- Use resource limits in container environments
+- Monitor resource usage during extended testing
+- Clean up containers after testing
+
+## Examples and Scripts
+
+All examples and test scripts are available in the `examples/` directory:
+
+- `curl-examples.sh` - Collection of curl commands
+- `test-ws.html` - WebSocket testing page
+- `test-sse.html` - Server-Sent Events testing page
+- `load-test.js` - k6 load testing script
+- `ci-integration.md` - CI/CD integration examples
+
+## What's Next?
+
+- **Explore the API documentation** at `http://localhost:8080/swagger/`
+- **Try the interactive examples** in your browser
+- **Integrate with your testing pipeline**
+- **Check the developer guide** for advanced usage
+- **Contribute improvements** via GitHub
+
+---
+
+Have questions? Check our [FAQ](https://github.com/your-org/dummy-responder/wiki/FAQ) or [create an issue](https://github.com/your-org/dummy-responder/issues) for support.
