@@ -130,7 +130,7 @@ responder:
     - init
   cache: {}
   variables:
-    BUILD_INFO_FILE: ./build-go.txt
+    BUILD_INFO_FILE: ./build.txt
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
@@ -166,7 +166,7 @@ website:
     - init
   cache: {}
   variables:
-    BUILD_INFO_FILE: ./dist/build.txt
+    BUILD_INFO_FILE: ./website/dist/build.txt
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
@@ -240,7 +240,6 @@ docker-manual:
     - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
     - docker image tag bbdrummer/${PROJECTNAME}:${RELEASE} bbdrummer/${PROJECTNAME}:stable
     - docker push bbdrummer/${PROJECTNAME}:stable
-    - mv dist website/dist
     - cd website
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA} .
@@ -263,7 +262,6 @@ docker-dev:
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
     - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
-    - mv dist website/dist
     - cd website
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA} .
