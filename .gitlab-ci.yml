@@ -175,7 +175,8 @@ website:
   script:
     # build
     - cd website
-    - npm ci
+    - if [ -d node_modules ]; then rm -rf node_modules; rm -rf package-lock.json; fi
+    - npm install
     - ls -la node_modules/
     - npm run build
     # create build info file
