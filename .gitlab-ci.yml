@@ -176,6 +176,7 @@ website:
     # build
     - cd website
     - npm ci
+    - ls -la node_modules/ | head 20
     - npm run build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
