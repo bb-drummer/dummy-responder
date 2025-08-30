@@ -16,8 +16,8 @@ stages:
     paths:
       # remove 'paths' to cache ALL untracked files
       # cache JS dependencies
-      - node_modules
-      - package-lock.json
+      #- node_modules
+      #- package-lock.json
       # cache PHP dependencies
       - vendor
       - composer-lock.json
