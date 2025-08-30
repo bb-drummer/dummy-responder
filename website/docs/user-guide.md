@@ -27,7 +27,18 @@ Download the latest binary for your platform from the [releases page](https://gi
 # Download and run (example for Linux)
 wget https://github.com/your-org/dummy-responder/releases/latest/download/dummy-responder-linux-amd64
 chmod +x dummy-responder-linux-amd64
+
+# Run with default settings (port 8080)
 ./dummy-responder-linux-amd64
+
+# Run with custom port via CLI flag
+./dummy-responder-linux-amd64 -port 9090
+
+# Run with custom port via environment variable
+PORT=3000 ./dummy-responder-linux-amd64
+
+# Show all available options
+./dummy-responder-linux-amd64 -help
 ```
 
 ### Option 3: Build from Source
@@ -37,7 +48,33 @@ If you have Go installed:
 ```bash
 git clone https://github.com/your-org/dummy-responder.git
 cd dummy-responder
+
+# Run with default port
 go run main.go
+
+# Run with custom port
+go run main.go -port 8090
+
+# Run with environment variable
+PORT=3000 go run main.go
+```
+
+### Configuration Options
+
+The service can be configured via command-line flags or environment variables:
+
+| Option | CLI Flag | Environment Variable | Default | Description |
+|--------|----------|---------------------|---------|-------------|
+| **Port** | `-port 8080` | `PORT=8080` | `8080` | Port to listen on |
+| **Help** | `-help` | - | - | Show help message and exit |
+
+**Priority Order**: CLI flags override environment variables, which override defaults.
+
+```bash
+# Examples of different configuration methods
+./dummy-responder -port 9090           # CLI flag
+PORT=3000 ./dummy-responder             # Environment variable
+PORT=3000 ./dummy-responder -port 8080  # CLI flag overrides env var (uses 8080)
 ```
 
 ### Verify Installation
@@ -50,7 +87,13 @@ curl http://localhost:8080/
 
 curl http://localhost:8080/health
 # Response: {"status":"healthy","timestamp":"2024-12-19T10:30:00Z"}
+
+# View current configuration
+curl http://localhost:8080/config | jq .
+# Response: Current service configuration as JSON
 ```
+
+💡 **Need detailed configuration options?** See the **[Configuration Reference](/configuration)** for comprehensive documentation of all configuration methods, options, and examples.
 
 ## Basic Usage
 
@@ -352,19 +395,49 @@ curl "http://localhost:8080/?failure-rate=50"
 
 ## Configuration Options
 
+### Command Line Flags
+
+The service supports various configuration options via command-line flags:
+
+```bash
+# Show all available options
+./dummy-responder -help
+
+# Set custom port
+./dummy-responder -port 9090
+
+# Combine with other options (future expansion)
+./dummy-responder -port 8090 -log-level DEBUG
+```
+
 ### Environment Variables
 
 Configure the service behavior with environment variables:
 
 ```bash
-# Change the port
-PORT=9090 docker run -p 9090:9090 dummy-responder
+# Change the port (same as -port flag)
+PORT=9090 ./dummy-responder
 
-# Set log level
-LOG_LEVEL=DEBUG docker run -p 8080:8080 dummy-responder
+# Set log level (future feature)
+LOG_LEVEL=DEBUG ./dummy-responder
 
-# Configure timeouts
-READ_TIMEOUT=30s WRITE_TIMEOUT=30s docker run -p 8080:8080 dummy-responder
+# Configure timeouts (future feature)
+READ_TIMEOUT=30s WRITE_TIMEOUT=30s ./dummy-responder
+```
+
+### Configuration Priority
+
+Configuration options are applied in this order (highest to lowest priority):
+
+1. **Command-line flags** (e.g., `-port 8090`)
+2. **Environment variables** (e.g., `PORT=8090`)
+3. **Default values** (e.g., `8080`)
+
+```bash
+# Examples showing priority
+PORT=3000 ./dummy-responder              # Uses port 3000 (env var)
+PORT=3000 ./dummy-responder -port 8090   # Uses port 8090 (CLI flag overrides env var)
+./dummy-responder                        # Uses port 8080 (default)
 ```
 
 ### Docker Environment

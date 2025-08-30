@@ -6,25 +6,54 @@ A simple, standalone HTTP service that responds with configurable status codes, 
 
 ### Option 1: Direct Go
 ```bash
+# Default port 8080
 go run main.go
+
+# Custom port via CLI flag
+go run main.go -port 9090
+
+# Custom port via environment variable
+PORT=3000 go run main.go
+
+# Show help and all options
+go run main.go -help
 ```
 
-### Option 2: Docker
+### Option 2: Built Binary
 ```bash
+# Build first
+make build
+
+# Run with different options
+./dummy-responder                    # Default port 8080
+./dummy-responder -port 8090         # Custom port via CLI
+PORT=3000 ./dummy-responder          # Custom port via env var
+./dummy-responder -help              # Show help
+```
+
+### Option 3: Docker
+```bash
+# Default port
 docker build -t dummy-responder .
 docker run -p 8080:8080 dummy-responder
+
+# Custom port via environment variable
+docker run -p 9090:9090 -e PORT=9090 dummy-responder
 ```
 
-### Option 3: Docker Compose
+### Option 4: Docker Compose
 ```bash
 docker-compose up --build
 ```
 
-### Option 4: Makefile
+### Option 5: Makefile
 ```bash
-make run          # Local build & run
-make docker-run   # Docker build & run
-make test         # Test functionality
+make run                # Local build & run (default port)
+make run-custom-port    # Run on port 9090
+make run-env-port       # Run on port 3000 via env var
+make docker-run         # Docker build & run
+make help               # Show CLI help
+make test               # Test functionality
 ```
 
 ## 📖 Usage Examples
@@ -88,7 +117,78 @@ wscat -c "ws://localhost:8080/ws?wsInterval=500ms&message=Fast%20Updates"
 curl "http://localhost:8080/sse?sseInterval=5s&message=Slow%20Events"
 ```
 
-## 🔧 Configuration Parameters
+## 🔧 Configuration
+
+The Dummy Responder supports multiple configuration methods with the following priority order:
+
+1. **Command-line flags** 🚩 - Highest priority
+2. **Environment variables** 🌍 - Second priority  
+3. **Configuration file** 📄 - Third priority
+4. **Built-in defaults** ⚙️ - Lowest priority
+
+### Quick Configuration Examples
+
+```bash
+# Generate example config file with all options
+./dummy-responder -gen-config
+
+# Use config file
+./dummy-responder -config config.yml
+
+# Override port via CLI (highest priority)
+./dummy-responder -port 9090
+
+# Override via environment
+PORT=8080 ./dummy-responder
+
+# View current configuration via HTTP endpoint
+curl http://localhost:8080/config | jq .
+```
+
+### CLI Flags & Environment Variables
+
+| CLI Flag | Environment Variable | Description | Default |
+|----------|---------------------|-------------|---------|
+| `-port` | `PORT` | Port to listen on | `8080` |
+| `-config` | - | Path to config file | `config.yml` |
+| `-gen-config` | - | Generate example config | - |
+
+### Configuration File (YAML)
+
+Create a `config.yml` file to customize all aspects of the service:
+
+```yaml
+server:
+  port: "8080"
+  maxConnections: 1000
+
+defaults:
+  responseCode: 200
+  message: "Hello, World!"
+  delay: "100ms"
+  failureRate: 0.05
+
+websocket:
+  enabled: true
+  messageDelay: "5s"
+  maxClients: 100
+
+sse:
+  enabled: true
+  eventDelay: "3s"
+  maxClients: 100
+
+logging:
+  level: "INFO"
+  format: "text"
+```
+
+📖 **For comprehensive configuration documentation**, see:
+- **[Configuration Reference](website/docs/configuration.md)** - Complete guide with all options, examples, and use cases
+- **[User Guide](website/docs/user-guide.md)** - Step-by-step usage instructions
+- **[Developer Guide](website/docs/developer-guide.md)** - Development and integration details
+
+## 🎯 Query Parameters for HTTP Endpoints
 
 | Parameter | Description | Examples | Default | Applies To |
 |-----------|-------------|----------|---------|------------|
@@ -97,8 +197,6 @@ curl "http://localhost:8080/sse?sseInterval=5s&message=Slow%20Events"
 | `responseTime` | Delay before response | `100ms`, `2s`, `random` | `0ms` | HTTP |
 | `message` | Custom response message | `Hello World`, `API Down` | `OK` | All |
 | `contentType` | Response content type | `application/json`, `text/plain`, `text/html` | `application/json` | HTTP |
-| `wsInterval` | WebSocket message interval | `1s`, `500ms`, `5s` | `5s` | WebSocket |
-| `sseInterval` | SSE event interval | `1s`, `2s`, `10s` | `3s` | SSE |
 
 ## 🎯 Use Cases
 

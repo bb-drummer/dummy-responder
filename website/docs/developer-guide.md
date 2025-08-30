@@ -58,6 +58,30 @@ dummy-responder/
 
 ## Core Architecture
 
+### Configuration System
+
+The service uses a layered configuration system with this priority order:
+
+1. **CLI flags** (highest priority)
+2. **Environment variables**
+3. **YAML config file**
+4. **Built-in defaults** (lowest priority)
+
+```mermaid
+graph LR
+    CLI[CLI Flags] --> Config[Final Config]
+    ENV[Environment Variables] --> Config
+    YAML[YAML File] --> Config
+    Default[Built-in Defaults] --> Config
+    
+    Config --> Server[HTTP Server]
+    Config --> WS[WebSocket]
+    Config --> SSE[Server-Sent Events]
+    Config --> Log[Logging]
+```
+
+📖 **For complete configuration details**, see the **[Configuration Reference](/configuration)**.
+
 ### Main Components
 
 The service is built around several key components:
@@ -170,11 +194,22 @@ cd dummy-responder
 # Install dependencies
 go mod download
 
-# Run the service locally
+# Run the service locally (default port 8080)
 make run
 
-# Or run with custom port
-PORT=9090 go run main.go
+# Run with custom port via CLI flag
+go run main.go -port 9090
+
+# Run with custom port via environment variable
+PORT=3000 go run main.go
+
+# Show all available CLI options
+go run main.go -help
+
+# Using Makefile shortcuts
+make run-custom-port    # Runs on port 9090
+make run-env-port       # Runs on port 3000
+make help              # Shows CLI help
 ```
 
 ### 2. Building the Project
@@ -278,17 +313,40 @@ make docs
 
 ### Adding Configuration Options
 
-1. **Define environment variables**:
-```go
-var (
-    port = getEnv("PORT", "8080")
-    logLevel = getEnv("LOG_LEVEL", "INFO")
-    maxConnections = getEnvInt("MAX_CONNECTIONS", 1000)
-)
+The service supports configuration via CLI flags and environment variables. Here's how to add new options:
 
-func getEnv(key, defaultValue string) string {
-    if value := os.Getenv(key); value != "" {
+1. **Define CLI flags and environment variables**:
+```go
+import "flag"
+
+// Helper function for env vars with defaults
+func getEnvOrDefault(envVar, defaultValue string) string {
+    if value := os.Getenv(envVar); value != "" {
         return value
+    }
+    return defaultValue
+}
+
+func main() {
+    // Define CLI flags with env var fallback
+    var (
+        port = flag.String("port", getEnvOrDefault("PORT", "8080"), "Port to listen on")
+        logLevel = flag.String("log-level", getEnvOrDefault("LOG_LEVEL", "INFO"), "Log level")
+        maxConnections = flag.Int("max-connections", getEnvInt("MAX_CONNECTIONS", 1000), "Max connections")
+    )
+    
+    // Parse flags
+    flag.Parse()
+    
+    // Use the values
+    fmt.Printf("Starting on port %s with log level %s\n", *port, *logLevel)
+}
+
+func getEnvInt(key string, defaultValue int) int {
+    if value := os.Getenv(key); value != "" {
+        if intValue, err := strconv.Atoi(value); err == nil {
+            return intValue
+        }
     }
     return defaultValue
 }
@@ -296,7 +354,8 @@ func getEnv(key, defaultValue string) string {
 
 2. **Update Docker configuration**:
 ```dockerfile
-# Add new environment variable
+# Add new environment variables
+ENV PORT=8080
 ENV LOG_LEVEL=INFO
 ENV MAX_CONNECTIONS=1000
 ```
@@ -314,6 +373,80 @@ spec:
 ```
 
 ## Testing Strategies
+
+### Configuration Testing
+
+Test the layered configuration system to ensure proper priority and loading:
+
+```bash
+#!/bin/bash
+# test-configuration.sh
+
+echo "🧪 Testing configuration priority and loading..."
+
+# Test 1: Generate and test config file
+echo "📄 Testing config file generation..."
+./dummy-responder -gen-config -config test-config.yml
+if [ -f "test-config.yml" ]; then
+    echo "✅ Config file generated successfully"
+else
+    echo "❌ Config file generation failed"
+    exit 1
+fi
+
+# Test 2: Test config file loading
+echo "📄 Testing config file loading..."
+timeout 3s ./dummy-responder -config test-config.yml &
+PID=$!
+sleep 1
+if curl -s http://localhost:8080/config | jq .server.port | grep -q "8080"; then
+    echo "✅ Config file loaded correctly"
+else
+    echo "❌ Config file loading failed"
+fi
+kill $PID 2>/dev/null || true
+
+# Test 3: Test environment variable override
+echo "🌍 Testing environment variable override..."
+PORT=9090 timeout 3s ./dummy-responder -config test-config.yml &
+PID=$!
+sleep 1
+if curl -s http://localhost:9090/config | jq .server.port | grep -q "9090"; then
+    echo "✅ Environment variable override works"
+else
+    echo "❌ Environment variable override failed"
+fi
+kill $PID 2>/dev/null || true
+
+# Test 4: Test CLI flag override (highest priority)
+echo "🚩 Testing CLI flag override..."
+PORT=9090 timeout 3s ./dummy-responder -config test-config.yml -port 8080 &
+PID=$!
+sleep 1
+if curl -s http://localhost:8080/config | jq .server.port | grep -q "8080"; then
+    echo "✅ CLI flag override works (highest priority)"
+else
+    echo "❌ CLI flag override failed"
+fi
+kill $PID 2>/dev/null || true
+
+# Test 5: Test config endpoint structure
+echo "🔍 Testing config endpoint structure..."
+timeout 3s ./dummy-responder &
+PID=$!
+sleep 1
+CONFIG_RESPONSE=$(curl -s http://localhost:8080/config)
+if echo "$CONFIG_RESPONSE" | jq -e '.server.port and .defaults.responseCode and .websocket.enabled and .sse.enabled and .logging.level' > /dev/null; then
+    echo "✅ Config endpoint returns complete structure"
+else
+    echo "❌ Config endpoint missing required fields"
+    echo "Response: $CONFIG_RESPONSE"
+fi
+kill $PID 2>/dev/null || true
+
+echo "🧪 Configuration tests completed!"
+cleanup: rm -f test-config.yml
+```
 
 ### Unit Testing
 

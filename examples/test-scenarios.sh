@@ -1,10 +1,16 @@
 #!/bin/bash
 
 # 🤖 Dummy Responder - Usage Examples
-# Run these after starting the service with: go run main.go
+# Run these after starting the service with one of these commands:
+#   go run main.go                    # Default port 8080
+#   go run main.go -port 9090         # Custom port via CLI flag
+#   PORT=3000 go run main.go          # Custom port via environment variable
+#
+# If using a different port, update the URLs below accordingly.
 
 echo "🚀 Starting Dummy Responder Examples..."
 echo "Make sure the service is running on localhost:8080"
+echo "💡 Tip: If using a different port, update the URLs in this script"
 echo ""
 
 # Basic tests

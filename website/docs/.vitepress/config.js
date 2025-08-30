@@ -39,6 +39,8 @@ export default withMermaid({
       {
         text: 'Documentation',
         items: [
+          { text: 'User Guide', link: '/user-guide' },
+          { text: 'Configuration Reference', link: '/configuration' },
           { text: 'Architecture (arc42)', link: '/arc42' },
           { text: 'Product Requirements', link: '/prd' },
           { text: 'API Documentation', link: 'http://localhost:8080/swagger/' }

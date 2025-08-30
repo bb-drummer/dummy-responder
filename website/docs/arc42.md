@@ -1,253 +1,831 @@
-# Architecture Documentation (arc42)
+# Dummy Responder Service Architecture
+
+**Version**: 1.0  
+**Status**: Active Development  
+**Last Updated**: August 2025  
 
 ## Introduction and Goals
 
+The **Dummy Responder Service** is a lightweight, configurable mock service designed for comprehensive testing and development workflows. It provides simulation capabilities across multiple protocols (HTTP, WebSocket, SSE) with advanced configuration options for realistic testing scenarios.
+
 ### Requirements Overview
 
-The **Dummy Responder** is a lightweight, configurable mock service designed for testing and development workflows. It provides a simple yet powerful way to simulate various network conditions, response patterns, and failure modes across multiple protocols.
+The Dummy Responder must deliver flexible testing capabilities that enable:
+
+- **HTTP Response Simulation**: Configurable status codes, delays, failure rates, and content types
+- **Real-time Protocol Testing**: WebSocket and Server-Sent Events for real-time communication testing
+- **Configuration Flexibility**: Multiple configuration methods (CLI, environment, YAML, defaults)
+- **Development Support**: Interactive testing pages, comprehensive API documentation
+- **Production Readiness**: Container deployment, health checks, graceful shutdown
+- **Observability**: Structured logging, configuration introspection, metrics endpoints
 
 ### Quality Goals
 
 | Priority | Quality Goal | Scenario |
-|----------|--------------|----------|
-| 1 | **Simplicity** | Zero-configuration startup with sensible defaults |
-| 2 | **Flexibility** | Configurable responses via query parameters or JSON |
-| 3 | **Performance** | Handle concurrent requests with minimal resource usage |
-| 4 | **Reliability** | Graceful error handling and proper resource cleanup |
-| 5 | **Observability** | Comprehensive logging and metrics |
+|----------|-------------|----------|
+| 1 | **Simplicity** | Zero-configuration startup with sensible defaults for immediate use |
+| 2 | **Flexibility** | Multi-layered configuration system supporting all common deployment patterns |
+| 3 | **Performance** | Handle concurrent requests with minimal resource overhead |
+| 4 | **Reliability** | Graceful error handling, proper resource cleanup, and stable operation |
+| 5 | **Observability** | Comprehensive logging, configuration visibility, and debugging support |
 
 ### Stakeholders
 
-| Role | Contact | Expectations |
-|------|---------|--------------|
-| **Developers** | Development Teams | Easy integration, comprehensive documentation |
-| **QA Engineers** | Testing Teams | Reliable test scenarios, failure simulation |
-| **DevOps Engineers** | Infrastructure Teams | Container-ready, K8s deployment |
-| **Product Managers** | Product Teams | Stable testing environments |
+| Role | Expectations |
+|------|-------------|
+| **Development Teams** | Easy integration, realistic testing scenarios, comprehensive documentation |
+| **QA Engineers** | Reliable failure simulation, edge case testing, repeatable test conditions |
+| **DevOps Engineers** | Container-ready deployment, Kubernetes integration, operational monitoring |
+| **Product Teams** | Stable testing environments, consistent behavior across development stages |
+
+### Dummy Responder Domain Scope
+
+```mermaid
+mindmap
+  root((Dummy Responder))
+    HTTP Simulation
+      Status Codes
+      Response Delays
+      Failure Rates
+      Content Types
+      Custom Messages
+    Real-time Protocols
+      WebSocket Messaging
+      Server-Sent Events
+      Connection Management
+      Auto-reconnection
+    Configuration System
+      CLI Parameters
+      Environment Variables
+      YAML Configuration
+      Runtime Introspection
+    Testing Support
+      Interactive Test Pages
+      API Documentation
+      Load Testing
+      Scenario Automation
+    Deployment
+      Docker Containers
+      Kubernetes Manifests
+      Health Checks
+      Graceful Shutdown
+```
 
 ## Architecture Constraints
 
-### Technical Constraints
+- **Technology Stack**: Go for high-performance concurrent request handling
+- **HTTP Framework**: Standard `net/http` library for minimal dependencies
+- **Real-time Protocols**: `golang.org/x/net/websocket` for WebSocket support
+- **Configuration**: YAML-based configuration with multi-layer priority system
+- **Documentation**: Auto-generated OpenAPI/Swagger specifications
+- **Deployment**: Container-first design with Kubernetes deployment manifests
+- **Dependencies**: Minimal external dependencies for security and maintainability
 
-- **Programming Language**: Go (for performance and concurrency)
-- **HTTP Framework**: Standard `net/http` library
-- **WebSocket Support**: `golang.org/x/net/websocket`
-- **Documentation**: Auto-generated OpenAPI/Swagger specs
-- **Deployment**: Docker containers, Kubernetes manifests
-
-### Organizational Constraints
-
-- **Open Source**: MIT License for maximum reusability
-- **Documentation**: Self-documenting through code and examples
-- **Dependencies**: Minimal external dependencies for security
-
-## System Scope and Context
+## Context and Scope
 
 ### Business Context
 
 ```mermaid
-graph TB
-    Dev[Development Teams] --> DR[Dummy Responder]
-    QA[QA Teams] --> DR
-    CI[CI/CD Pipelines] --> DR
-    LT[Load Testing Tools] --> DR
+flowchart TB
+    subgraph Users["👥 User Types"]
+        Developers[👨‍💻 Development Teams]
+        QAEngineers[🔬 QA Engineers]
+        DevOpsTeams[⚙️ DevOps Teams]
+        AutoTools[🤖 Automation Tools]
+    end
     
-    DR --> Logs[Application Logs]
-    DR --> Metrics[Performance Metrics]
-    DR --> Swagger[API Documentation]
+    subgraph DummyResponder["🎯 Dummy Responder"]
+        HTTPHandlers[🌐 HTTP Handlers]
+        WSHandlers[⚡ WebSocket Handlers]
+        SSEHandlers[📡 SSE Handlers]
+        ConfigSystem[⚙️ Configuration System]
+        TestPages[🧪 Interactive Testing]
+    end
+    
+    subgraph TestingTools["🔧 Testing Infrastructure"]
+        LoadTestTools[📊 Load Testing Tools]
+        APIClients[🔌 API Testing Clients]
+        CIPipelines[🚀 CI/CD Pipelines]
+        MonitoringTools[📈 Monitoring Systems]
+    end
+    
+    subgraph Documentation["📚 Documentation"]
+        SwaggerUI[📖 Swagger/OpenAPI]
+        ConfigDocs[📋 Configuration Reference]
+        UserGuides[📝 User Guides]
+        Examples[💡 Code Examples]
+    end
+    
+    Developers --> HTTPHandlers
+    Developers --> TestPages
+    QAEngineers --> WSHandlers
+    QAEngineers --> SSEHandlers
+    DevOpsTeams --> ConfigSystem
+    AutoTools --> HTTPHandlers
+    
+    DummyResponder --> LoadTestTools
+    DummyResponder --> APIClients
+    DummyResponder --> CIPipelines
+    DummyResponder --> MonitoringTools
+    
+    DummyResponder --> SwaggerUI
+    DummyResponder --> ConfigDocs
+    DummyResponder --> UserGuides
+    DummyResponder --> Examples
 ```
+
+**Business Context Description:**
+
+The Dummy Responder Service operates as a essential testing infrastructure component within development and QA workflows. It serves multiple user types with distinct testing requirements:
+
+- **Development Teams** leverage HTTP handlers for API mocking during development, interactive testing pages for manual verification, and comprehensive documentation for integration guidance
+- **QA Engineers** utilize WebSocket and SSE handlers for real-time communication testing, failure simulation capabilities for edge case validation, and repeatable test scenarios for regression testing
+- **DevOps Teams** rely on the configuration system for deployment flexibility, container integration for orchestration, and operational monitoring for production-like testing environments
+- **Automation Tools** integrate with HTTP endpoints for automated testing pipelines, configuration APIs for dynamic test setup, and health checks for service validation
+
+The service integrates with testing infrastructure including Load Testing Tools for performance validation, API Testing Clients for functional testing, CI/CD Pipelines for continuous integration, and Monitoring Systems for operational insights. Documentation components provide comprehensive support through Swagger/OpenAPI interactive documentation, Configuration Reference for setup guidance, User Guides for implementation patterns, and Code Examples for rapid adoption.
 
 ### Technical Context
 
 ```mermaid
-graph LR
-    Client[HTTP Clients] --> |HTTP/REST| DR[Dummy Responder]
-    WSClient[WebSocket Clients] --> |WebSocket| DR
-    SSEClient[SSE Clients] --> |Server-Sent Events| DR
-    Browser[Web Browser] --> |Swagger UI| DR
+flowchart TB
+    subgraph "🌐 External Clients"
+        TestClients[🔧 Testing Clients<br/>Postman, curl, automated tools]
+        WebBrowsers[🖥️ Web Browsers<br/>Interactive testing and documentation]
+        LoadTestTools[📊 Load Testing Tools<br/>k6, Apache Bench, JMeter]
+    end
     
-    DR --> Logger[Structured Logging]
-    DR --> Health[Health Endpoints]
+    subgraph "🎯 Dummy Responder Service"
+        HTTPServer[🌐 HTTP Server<br/>Go net/http with custom handlers]
+        WSServer[⚡ WebSocket Server<br/>golang.org/x/net/websocket]
+        SSEServer[📡 SSE Server<br/>HTTP streaming with event handling]
+        ConfigMgmt[⚙️ Configuration Management<br/>Multi-layer config system]
+    end
+    
+    subgraph "📊 Configuration Sources"
+        CLIFlags[🚩 CLI Flags<br/>Command-line parameters]
+        EnvVars[🌍 Environment Variables<br/>Runtime configuration]
+        YAMLConfig[📄 YAML Configuration<br/>File-based settings]
+        Defaults[⚙️ Built-in Defaults<br/>Fallback values]
+    end
+    
+    subgraph "📚 Documentation & Testing"
+        SwaggerUI[📖 Swagger UI<br/>Interactive API documentation]
+        TestPages[🧪 Test Pages<br/>WebSocket and SSE testing interfaces]
+        HealthCheck[💚 Health Endpoints<br/>Service status and monitoring]
+        ConfigAPI[⚙️ Config Endpoint<br/>Runtime configuration introspection]
+    end
+    
+    %% Client connections
+    TestClients -->|HTTP/HTTPS requests<br/>REST API calls| HTTPServer
+    WebBrowsers -->|WebSocket connections<br/>Real-time communication| WSServer
+    LoadTestTools -->|Server-Sent Events<br/>Streaming connections| SSEServer
+    WebBrowsers -->|Interactive testing<br/>Documentation access| SwaggerUI
+    
+    %% Configuration flow
+    CLIFlags -->|Highest priority<br/>Override all others| ConfigMgmt
+    EnvVars -->|Second priority<br/>Runtime overrides| ConfigMgmt
+    YAMLConfig -->|Third priority<br/>File-based config| ConfigMgmt
+    Defaults -->|Lowest priority<br/>Fallback values| ConfigMgmt
+    
+    %% Internal service flow
+    ConfigMgmt --> HTTPServer
+    ConfigMgmt --> WSServer
+    ConfigMgmt --> SSEServer
+    HTTPServer --> TestPages
+    HTTPServer --> HealthCheck
+    HTTPServer --> ConfigAPI
+    
+    style HTTPServer fill:#e3f2fd
+    style TestClients fill:#fce4ec
+    style ConfigMgmt fill:#e8f5e8
+    style SwaggerUI fill:#f3e5f5
 ```
+
+**Technical Context Description:**
+
+The Dummy Responder Service operates as a multi-protocol Go service providing comprehensive testing capabilities through distinct protocol handlers. It runs as a containerized microservice with flexible deployment options for local development, CI/CD pipelines, and Kubernetes environments.
+
+External clients interact through multiple protocols: Testing Clients (Postman, curl, automated tools) communicate via HTTP/HTTPS for REST API simulation and testing, Web Browsers connect through WebSocket protocols for real-time communication testing and access interactive documentation interfaces, and Load Testing Tools utilize Server-Sent Events for streaming connection validation and performance testing.
+
+The service implements a sophisticated multi-layer configuration system with clear priority ordering: CLI Flags provide highest priority for deployment-specific overrides, Environment Variables offer second priority for container and orchestration integration, YAML Configuration files enable third priority for complex, persistent settings, and Built-in Defaults ensure lowest priority fallback values for all scenarios.
+
+Internal architecture centers on protocol-specific servers: HTTP Server handles REST endpoints with custom response simulation, WebSocket Server manages real-time bidirectional communication, and SSE Server provides unidirectional event streaming. The Configuration Management system coordinates all settings and provides runtime introspection through dedicated endpoints.
+
+Documentation and testing integration occurs through Swagger UI for interactive API exploration, Test Pages for WebSocket and SSE validation, Health Endpoints for service monitoring, and Config Endpoint for runtime configuration visibility and debugging support.
 
 ## Solution Strategy
 
-### Technology Decisions
+### Architecture Patterns
 
-| Aspect | Decision | Rationale |
-|--------|----------|-----------|
-| **Language** | Go | High performance, excellent concurrency, minimal dependencies |
-| **HTTP Server** | `net/http` | Standard library, battle-tested, no external dependencies |
-| **WebSocket** | `golang.org/x/net/websocket` | Official Go extension, well-maintained |
-| **Documentation** | Swagger/OpenAPI | Industry standard, interactive testing |
-| **Deployment** | Docker + K8s | Container-native, cloud-ready |
+**Multi-Protocol Service Pattern**
+- Single service handling HTTP, WebSocket, and SSE protocols
+- Protocol-specific handlers with shared configuration system
+- Unified logging and monitoring across all protocols
 
-### Architectural Patterns
+**Layered Configuration Pattern**
+- CLI flags override environment variables
+- Environment variables override configuration files  
+- Configuration files override built-in defaults
+- Runtime introspection for debugging and automation
 
-- **Single Binary**: Self-contained executable with no external dependencies
-- **Handler-Based Routing**: Clean separation of protocol handlers
-- **Configuration via Parameters**: Query parameters and environment variables
-- **Graceful Shutdown**: Proper resource cleanup and connection handling
+**Self-Documenting Service Pattern**
+- Auto-generated API documentation with Swagger/OpenAPI
+- Interactive testing interfaces for manual validation
+- Comprehensive configuration reference and examples
 
 ## Building Block View
 
 ### Level 1: System Overview
 
 ```mermaid
-graph TB
-    subgraph "Dummy Responder Service"
-        Main[main.go]
-        HTTP[HTTP Handler]
-        WS[WebSocket Handler]
-        SSE[SSE Handler]
-        Config[Configuration]
-        Logger[Logging]
+flowchart TB
+    subgraph "🎯 Dummy Responder Service"
+        MainApp[📋 main.go<br/>Application entry point and coordination]
+        ConfigSystem[⚙️ Configuration System<br/>Multi-layer config management]
+        HTTPHandlers[🌐 HTTP Handlers<br/>REST API and response simulation]
+        WSHandlers[⚡ WebSocket Handlers<br/>Real-time bidirectional communication]
+        SSEHandlers[📡 SSE Handlers<br/>Server-sent event streaming]
+        Middleware[🛡️ Middleware<br/>Logging, metrics, health checks]
     end
     
-    Client --> HTTP
-    WSClient --> WS
-    SSEClient --> SSE
+    MainApp --> ConfigSystem
+    MainApp --> HTTPHandlers
+    MainApp --> WSHandlers
+    MainApp --> SSEHandlers
+    MainApp --> Middleware
     
-    HTTP --> Logger
-    WS --> Logger
-    SSE --> Logger
+    ConfigSystem --> HTTPHandlers
+    ConfigSystem --> WSHandlers
+    ConfigSystem --> SSEHandlers
+    
+    style MainApp fill:#e1f5fe
+    style ConfigSystem fill:#f3e5f5
+    style HTTPHandlers fill:#e8f5e8
+    style WSHandlers fill:#fff3e0
+    style SSEHandlers fill:#fce4ec
 ```
+
+**Level 1 Building Block Description:**
+
+The Dummy Responder Service follows a modular architecture with clear separation of concerns across six primary building blocks:
+
+- **main.go** serves as the application entry point, handling startup sequence, graceful shutdown, and coordination between all service components
+- **Configuration System** manages the multi-layer configuration hierarchy (CLI → Environment → YAML → Defaults) and provides runtime introspection capabilities
+- **HTTP Handlers** implement REST API endpoints with configurable response simulation including status codes, delays, failure rates, and content types
+- **WebSocket Handlers** manage real-time bidirectional communication with connection lifecycle management, message echoing, and broadcasting capabilities
+- **SSE Handlers** provide server-sent event streaming for unidirectional real-time data flow with configurable event intervals and client management
+- **Middleware** implements cross-cutting concerns including structured logging, health check endpoints, metrics collection, and request/response monitoring
 
 ### Level 2: Component Details
 
 ```mermaid
-graph TB
-    subgraph "HTTP Handler"
-        Router[Request Router]
-        Params[Parameter Parser]
-        Response[Response Builder]
-        Delay[Delay Simulator]
-        Failure[Failure Simulator]
+flowchart TB
+    subgraph "🌐 HTTP Handler Components"
+        HTTPRouter[📍 Request Router<br/>URL pattern matching and routing]
+        ParamParser[🔍 Parameter Parser<br/>Query parameter extraction and validation]
+        ResponseBuilder[🏗️ Response Builder<br/>Dynamic response construction]
+        DelaySimulator[⏱️ Delay Simulator<br/>Configurable response timing]
+        FailureSimulator[💥 Failure Simulator<br/>Probabilistic error injection]
     end
     
-    subgraph "WebSocket Handler"
-        WSRouter[WS Router]
-        WSConn[Connection Manager]
-        WSBroadcast[Broadcast Manager]
+    subgraph "⚡ WebSocket Handler Components"
+        WSRouter[📍 WS Router<br/>WebSocket endpoint routing]
+        WSConnMgr[🔗 Connection Manager<br/>Client connection lifecycle]
+        WSBroadcast[📢 Broadcast Manager<br/>Multi-client message distribution]
+        WSEcho[🔄 Echo Handler<br/>Message reflection and processing]
     end
     
-    subgraph "SSE Handler"
-        SSERouter[SSE Router]
-        SSEConn[SSE Connections]
-        SSEStream[Event Streaming]
+    subgraph "📡 SSE Handler Components"
+        SSERouter[📍 SSE Router<br/>Server-sent event endpoint routing]
+        SSEConnMgr[🔗 SSE Connection Manager<br/>Client stream management]
+        SSEEventGen[📊 Event Generator<br/>Automated event production]
+        SSEFormatter[📝 Event Formatter<br/>SSE protocol compliance]
     end
+    
+    subgraph "⚙️ Configuration Components"
+        CLIParser[🚩 CLI Parser<br/>Command-line argument processing]
+        EnvReader[🌍 Environment Reader<br/>Environment variable loading]
+        YAMLLoader[📄 YAML Loader<br/>Configuration file parsing]
+        ConfigMerger[🔄 Config Merger<br/>Priority-based configuration merging]
+        ConfigValidator[✅ Config Validator<br/>Configuration validation and defaults]
+    end
+    
+    HTTPRouter --> ParamParser
+    ParamParser --> ResponseBuilder
+    ResponseBuilder --> DelaySimulator
+    DelaySimulator --> FailureSimulator
+    
+    WSRouter --> WSConnMgr
+    WSConnMgr --> WSBroadcast
+    WSConnMgr --> WSEcho
+    
+    SSERouter --> SSEConnMgr
+    SSEConnMgr --> SSEEventGen
+    SSEEventGen --> SSEFormatter
+    
+    CLIParser --> ConfigMerger
+    EnvReader --> ConfigMerger
+    YAMLLoader --> ConfigMerger
+    ConfigMerger --> ConfigValidator
 ```
+
+**Level 2 Component Description:**
+
+Each building block contains specialized components with distinct responsibilities:
+
+**HTTP Handler Components** implement a request processing pipeline: Request Router matches incoming URLs to appropriate handlers, Parameter Parser extracts and validates query parameters with type checking, Response Builder constructs HTTP responses based on configuration and parameters, Delay Simulator introduces configurable latency for realistic testing, and Failure Simulator provides probabilistic error injection for resilience testing.
+
+**WebSocket Handler Components** manage real-time communication: WS Router handles WebSocket upgrade requests and endpoint routing, Connection Manager tracks client connections with proper lifecycle management, Broadcast Manager distributes messages to multiple connected clients, and Echo Handler processes incoming messages with configurable response patterns.
+
+**SSE Handler Components** provide streaming capabilities: SSE Router manages server-sent event endpoint routing, SSE Connection Manager maintains client streaming connections, Event Generator produces automated events with configurable intervals, and Event Formatter ensures SSE protocol compliance with proper headers and formatting.
+
+**Configuration Components** implement the multi-layer configuration system: CLI Parser processes command-line arguments with validation, Environment Reader loads configuration from environment variables, YAML Loader parses configuration files with schema validation, Config Merger combines all sources with proper priority handling, and Config Validator ensures configuration consistency with sensible defaults.
 
 ## Runtime View
 
-### Scenario 1: HTTP Request with Delay
+### Scenario 1: HTTP Request Processing with Configuration
 
 ```mermaid
 sequenceDiagram
-    participant Client
-    participant DR as Dummy Responder
-    participant Logger
+    participant Client as 🔧 Testing Client
+    participant Router as 📍 HTTP Router
+    participant Parser as 🔍 Parameter Parser
+    participant Config as ⚙️ Config System
+    participant Builder as 🏗️ Response Builder
+    participant Logger as 📝 Logger
     
-    Client->>DR: GET /?delay=2s&status=201
-    DR->>Logger: Log incoming request
-    DR->>DR: Parse parameters
-    DR->>DR: Sleep for 2 seconds
-    DR->>DR: Build response (201)
-    DR->>Client: HTTP 201 Created
-    DR->>Logger: Log response sent
-```
-
-### Scenario 2: WebSocket Communication
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant DR as Dummy Responder
-    participant WS as WebSocket Handler
+    Client->>Router: GET /?responseCode=201&delay=500ms&failureRate=0.1
+    Router->>Logger: Log incoming request with parameters
+    Router->>Parser: Extract and validate query parameters
+    Parser->>Config: Get default values and validation rules
+    Config-->>Parser: Return merged configuration
+    Parser->>Builder: Pass validated parameters + config
     
-    Client->>DR: WebSocket Upgrade Request
-    DR->>WS: Initialize WebSocket connection
-    WS->>Client: WebSocket connection established
-    Client->>WS: Send message: "Hello"
-    WS->>Client: Echo: "Echo: Hello"
-    WS->>Client: Broadcast: "Client connected"
-```
-
-### Scenario 3: Server-Sent Events
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant DR as Dummy Responder
-    participant SSE as SSE Handler
-    
-    Client->>DR: GET /events
-    DR->>SSE: Initialize SSE stream
-    SSE->>Client: Connection: keep-alive
-    loop Every 5 seconds
-        SSE->>Client: data: {"timestamp": "...", "message": "..."}
+    alt Success Path (90% probability)
+        Builder->>Builder: Apply configured delay (500ms)
+        Builder->>Builder: Build success response (201)
+        Builder->>Client: HTTP 201 Created with custom message
+    else Failure Path (10% probability)
+        Builder->>Builder: Apply configured delay (500ms)
+        Builder->>Builder: Build failure response (500)
+        Builder->>Client: HTTP 500 Internal Server Error
     end
+    
+    Builder->>Logger: Log response details (status, timing, path)
+```
+
+### Scenario 2: WebSocket Real-time Communication
+
+```mermaid
+sequenceDiagram
+    participant Client as 🖥️ Web Browser
+    participant Router as 📍 WS Router
+    participant ConnMgr as 🔗 Connection Manager
+    participant Echo as 🔄 Echo Handler
+    participant Broadcast as 📢 Broadcast Manager
+    participant OtherClients as 👥 Other Connected Clients
+    
+    Client->>Router: WebSocket Upgrade Request /ws?wsInterval=2s
+    Router->>ConnMgr: Initialize new WebSocket connection
+    ConnMgr->>ConnMgr: Register client connection
+    ConnMgr->>Client: WebSocket connection established
+    ConnMgr->>Broadcast: Notify new client connected
+    Broadcast->>OtherClients: Broadcast: "New client joined"
+    
+    loop Message Exchange
+        Client->>Echo: Send message: "Hello from client"
+        Echo->>ConnMgr: Process incoming message
+        Echo->>Client: Echo response: "Echo: Hello from client"
+        Echo->>Broadcast: Forward to broadcast manager
+        Broadcast->>OtherClients: Broadcast: "Client message: Hello from client"
+    end
+    
+    loop Auto-generated Messages (every 2s)
+        ConnMgr->>Client: Auto message: {"timestamp": "...", "type": "heartbeat"}
+    end
+    
+    Client->>ConnMgr: Close WebSocket connection
+    ConnMgr->>ConnMgr: Unregister client connection
+    ConnMgr->>Broadcast: Notify client disconnected
+    Broadcast->>OtherClients: Broadcast: "Client disconnected"
+```
+
+### Scenario 3: Server-Sent Events Streaming
+
+```mermaid
+sequenceDiagram
+    participant Client as 📊 Load Testing Tool
+    participant Router as 📍 SSE Router
+    participant ConnMgr as 🔗 SSE Connection Manager
+    participant EventGen as 📊 Event Generator
+    participant Formatter as 📝 Event Formatter
+    
+    Client->>Router: GET /sse?sseInterval=1s&message=CustomEvent
+    Router->>ConnMgr: Initialize SSE stream connection
+    ConnMgr->>ConnMgr: Register SSE client
+    ConnMgr->>Client: Headers: Content-Type: text/event-stream
+    ConnMgr->>Client: Headers: Cache-Control: no-cache
+    ConnMgr->>Client: Headers: Connection: keep-alive
+    
+    loop Event Streaming (every 1s)
+        EventGen->>Formatter: Generate event data
+        Formatter->>Formatter: Format SSE compliant message
+        Note over Formatter: data: {"timestamp": "2025-08-30T14:30:00Z",<br/>"message": "CustomEvent", "sequence": 1}
+        Formatter->>Client: Send formatted SSE event
+    end
+    
+    loop Keep-alive (every 30s)
+        ConnMgr->>Client: Send SSE keep-alive comment
+        Note over ConnMgr,Client: : keep-alive ping
+    end
+    
+    Client->>ConnMgr: Close SSE connection
+    ConnMgr->>ConnMgr: Unregister SSE client
+    ConnMgr->>EventGen: Stop event generation for client
+```
+
+### Scenario 4: Configuration Management Lifecycle
+
+```mermaid
+sequenceDiagram
+    participant Admin as 👨‍💼 DevOps Engineer
+    participant CLI as 🚩 CLI Parser
+    participant Env as 🌍 Environment Reader
+    participant YAML as 📄 YAML Loader
+    participant Merger as 🔄 Config Merger
+    participant Validator as ✅ Config Validator
+    participant Service as 🎯 Service Components
+    
+    Admin->>CLI: ./dummy-responder -port 9090 -config prod.yml
+    CLI->>Merger: CLI config: {port: "9090", configFile: "prod.yml"}
+    
+    par Environment Loading
+        Env->>Merger: ENV config: {LOG_LEVEL: "DEBUG", MAX_CONNECTIONS: "2000"}
+    and YAML Loading
+        YAML->>YAML: Read and parse prod.yml
+        YAML->>Merger: YAML config: {server: {...}, defaults: {...}}
+    and Default Loading
+        Validator->>Merger: Built-in defaults: {port: "8080", ...}
+    end
+    
+    Merger->>Merger: Apply priority: CLI > ENV > YAML > Defaults
+    Merger->>Validator: Merged configuration
+    Validator->>Validator: Validate configuration consistency
+    Validator->>Service: Final validated configuration
+    
+    Service->>Service: Initialize with merged config
+    Service->>Admin: Service started on port 9090
+    
+    Note over Admin,Service: Admin can query /config endpoint<br/>to inspect runtime configuration
+    
+    Admin->>Service: GET /config
+    Service->>Admin: JSON response with current configuration
 ```
 
 ## Deployment View
 
-### Container Deployment
+### Container Infrastructure
 
 ```mermaid
-graph TB
-    subgraph "Container Runtime"
-        subgraph "Dummy Responder Container"
-            App[Go Binary]
-            Config[Environment Variables]
-        end
-    end
-    
-    subgraph "Network"
-        Port8080[Port 8080]
-    end
-    
-    App --> Port8080
-    Config --> App
-```
-
-### Kubernetes Deployment
-
-```mermaid
-graph TB
-    subgraph "Kubernetes Cluster"
-        subgraph "Namespace"
-            Deployment[Deployment]
-            Service[Service]
-            ConfigMap[ConfigMap]
+flowchart TB
+    subgraph "🐳 Container Runtime Environment"
+        subgraph "📦 Dummy Responder Container"
+            Binary[🎯 Go Binary<br/>Single executable with all dependencies]
+            ConfigFiles[📄 Configuration Files<br/>config.yml, environment-specific configs]
+            Logs[📝 Log Output<br/>Structured JSON logs to stdout/stderr]
         end
         
-        subgraph "Pod"
-            Container[Dummy Responder Container]
+        subgraph "🌐 Network Layer"
+            Port8080[🔌 Port 8080<br/>HTTP/WebSocket/SSE traffic]
+            HealthPort[💚 Health Check Port<br/>Internal monitoring endpoint]
+        end
+        
+        subgraph "💾 Storage Layer"
+            TempStorage[📁 Temporary Storage<br/>Runtime data and cache]
+            ConfigMount[📂 Config Mount<br/>External configuration volume]
         end
     end
     
-    Deployment --> Container
-    Service --> Container
-    ConfigMap --> Container
+    Binary --> Port8080
+    Binary --> HealthPort
+    Binary --> Logs
+    ConfigFiles --> Binary
+    ConfigMount --> ConfigFiles
+    Binary --> TempStorage
+    
+    style Binary fill:#e3f2fd
+    style Port8080 fill:#e8f5e8
+    style ConfigFiles fill:#f3e5f5
 ```
+
+### Kubernetes Deployment Architecture
+
+```mermaid
+flowchart TB
+    subgraph "☸️ Kubernetes Cluster"
+        subgraph "🏠 Namespace: testing"
+            subgraph "🚀 Deployment"
+                Pod1[📦 Pod 1<br/>dummy-responder:latest]
+                Pod2[📦 Pod 2<br/>dummy-responder:latest] 
+                Pod3[📦 Pod 3<br/>dummy-responder:latest]
+            end
+            
+            subgraph "⚖️ Service Layer"
+                Service[🌐 Service: dummy-responder<br/>ClusterIP load balancing]
+                Ingress[🚪 Ingress: dummy-responder<br/>External traffic routing]
+            end
+            
+            subgraph "⚙️ Configuration"
+                ConfigMap[📋 ConfigMap<br/>Application configuration]
+                Secret[🔐 Secret<br/>Sensitive configuration]
+            end
+            
+            subgraph "📊 Monitoring"
+                ServiceMonitor[📈 ServiceMonitor<br/>Prometheus metrics collection]
+            end
+        end
+        
+        subgraph "🌍 External Access"
+            LoadBalancer[⚖️ Load Balancer<br/>External traffic entry]
+            DNS[🌐 DNS Resolution<br/>dummy-responder.test.local]
+        end
+    end
+    
+    subgraph "👥 External Clients"
+        TestingTools[🔧 Testing Tools<br/>Postman, curl, automation]
+        WebBrowsers[🖥️ Web Browsers<br/>Interactive testing]
+        CIPipelines[🚀 CI/CD Pipelines<br/>Automated validation]
+    end
+    
+    DNS --> LoadBalancer
+    LoadBalancer --> Ingress
+    Ingress --> Service
+    Service --> Pod1
+    Service --> Pod2
+    Service --> Pod3
+    
+    ConfigMap --> Pod1
+    ConfigMap --> Pod2
+    ConfigMap --> Pod3
+    
+    Secret --> Pod1
+    Secret --> Pod2
+    Secret --> Pod3
+    
+    Pod1 --> ServiceMonitor
+    Pod2 --> ServiceMonitor
+    Pod3 --> ServiceMonitor
+    
+    TestingTools --> DNS
+    WebBrowsers --> DNS
+    CIPipelines --> DNS
+```
+
+**Kubernetes Deployment Description:**
+
+The Dummy Responder deploys as a highly available service across multiple Kubernetes pods with automatic scaling and health monitoring. The deployment follows cloud-native patterns:
+
+**Pod Architecture**: Each pod runs a single dummy-responder container with minimal resource requirements, enabling dense packing and efficient resource utilization across the cluster.
+
+**Service Layer**: A ClusterIP service provides internal load balancing across all healthy pods, while an Ingress controller manages external traffic routing with SSL termination and path-based routing.
+
+**Configuration Management**: ConfigMaps store non-sensitive configuration including default response settings and protocol configurations, while Secrets manage sensitive data like TLS certificates and authentication tokens.
+
+**Monitoring Integration**: ServiceMonitor resources enable Prometheus to automatically discover and scrape metrics from all service instances, providing comprehensive observability.
+
+### Multi-Environment Deployment Strategy
+
+```mermaid
+flowchart LR
+    subgraph "🏗️ Development Environment"
+        DevLocal[💻 Local Development<br/>Direct binary execution]
+        DevDocker[🐳 Docker Compose<br/>Container testing]
+    end
+    
+    subgraph "🧪 Testing Environment"
+        TestK8s[☸️ Test Cluster<br/>Feature validation]
+        IntegrationTests[🔧 Integration Testing<br/>Automated test suites]
+    end
+    
+    subgraph "🚀 Staging Environment"
+        StagingK8s[☸️ Staging Cluster<br/>Production simulation]
+        LoadTesting[📊 Load Testing<br/>Performance validation]
+    end
+    
+    subgraph "🏭 Production Environment"
+        ProdK8s[☸️ Production Cluster<br/>Live service deployment]
+        Monitoring[📈 Production Monitoring<br/>Operational observability]
+    end
+    
+    DevLocal -->|Build & Test| DevDocker
+    DevDocker -->|Deploy| TestK8s
+    TestK8s -->|Validate| IntegrationTests
+    IntegrationTests -->|Promote| StagingK8s
+    StagingK8s -->|Performance Test| LoadTesting
+    LoadTesting -->|Deploy| ProdK8s
+    ProdK8s -->|Monitor| Monitoring
+    
+    style DevLocal fill:#e8f5e8
+    style TestK8s fill:#fff3e0
+    style StagingK8s fill:#fce4ec
+    style ProdK8s fill:#e3f2fd
+```
+
+**Multi-Environment Strategy Description:**
+
+The deployment pipeline progresses through four distinct environments with increasing production-readiness:
+
+**Development Environment** supports rapid iteration with local binary execution for immediate feedback and Docker Compose for container behavior validation.
+
+**Testing Environment** runs on a dedicated Kubernetes cluster for feature validation with comprehensive integration test suites covering all protocols and configuration scenarios.
+
+**Staging Environment** provides production simulation with identical infrastructure configuration, enabling load testing and performance validation under realistic conditions.
+
+**Production Environment** delivers the live service with comprehensive monitoring, alerting, and operational dashboards for service reliability and performance tracking.
 
 ## Cross-cutting Concepts
 
-### Logging Strategy
+### Configuration Management Strategy
 
 ```mermaid
-graph LR
-    Request[HTTP Request] --> Handler[Request Handler]
-    Handler --> Logger[Structured Logger]
-    Logger --> Stdout[Standard Output]
-    Logger --> Metrics[Request Metrics]
+flowchart TB
+    subgraph "📊 Configuration Sources"
+        CLI[🚩 CLI Flags<br/>--port, --config]
+        ENV[🌍 Environment Variables<br/>PORT, LOG_LEVEL, etc.]
+        YAML[📄 YAML Files<br/>config.yml, prod.yml]
+        Defaults[⚙️ Built-in Defaults<br/>Fallback values]
+    end
+    
+    subgraph "🔄 Priority Resolution"
+        Merger[Configuration Merger<br/>Priority: CLI > ENV > YAML > Defaults]
+    end
+    
+    subgraph "✅ Validation & Application"
+        Validator[Configuration Validator<br/>Type checking, range validation]
+        Runtime[Runtime Application<br/>Service configuration]
+    end
+    
+    CLI --> Merger
+    ENV --> Merger
+    YAML --> Merger
+    Defaults --> Merger
+    
+    Merger --> Validator
+    Validator --> Runtime
+    
+    style CLI fill:#e3f2fd
+    style ENV fill:#e8f5e8
+    style YAML fill:#f3e5f5
+    style Defaults fill:#fff3e0
 ```
 
-**Log Levels:**
-- `INFO`: Normal operations, request/response logging
-- `WARN`: Unusual conditions, parameter validation issues  
-- `ERROR`: System errors, connection failures
-- `DEBUG`: Detailed diagnostic information
+### Logging and Observability Strategy
+
+```mermaid
+flowchart LR
+    subgraph "📝 Logging Layers"
+        RequestLogs[🌐 HTTP Request Logs<br/>Method, URL, status, timing]
+        WSLogs[⚡ WebSocket Logs<br/>Connection events, message counts]
+        SSELogs[📡 SSE Logs<br/>Stream connections, event delivery]
+        ConfigLogs[⚙️ Configuration Logs<br/>Startup, config changes]
+        ErrorLogs[❌ Error Logs<br/>Failures, exceptions, warnings]
+    end
+    
+    subgraph "📊 Structured Output"
+        JSONFormat[JSON Format<br/>Machine-readable logs]
+        TextFormat[Text Format<br/>Human-readable logs]
+    end
+    
+    subgraph "🎯 Log Destinations"
+        Stdout[Standard Output<br/>Container log collection]
+        Files[Log Files<br/>Local development]
+        Aggregation[Log Aggregation<br/>ELK, Fluentd, etc.]
+    end
+    
+    RequestLogs --> JSONFormat
+    WSLogs --> JSONFormat
+    SSELogs --> JSONFormat
+    ConfigLogs --> TextFormat
+    ErrorLogs --> JSONFormat
+    
+    JSONFormat --> Stdout
+    TextFormat --> Files
+    Stdout --> Aggregation
+```
+
+### Error Handling Strategy
+
+```mermaid
+flowchart TB
+    subgraph "🔧 Error Categories"
+        ConfigErrors[⚙️ Configuration Errors<br/>Invalid YAML, missing values]
+        NetworkErrors[🌐 Network Errors<br/>Port binding, connection issues]
+        ProtocolErrors[📡 Protocol Errors<br/>WebSocket/SSE failures]
+        ValidationErrors[✅ Validation Errors<br/>Parameter validation]
+    end
+    
+    subgraph "🛡️ Error Handling"
+        GracefulDegradation[Graceful Degradation<br/>Continue with defaults]
+        ErrorResponses[Error Responses<br/>Proper HTTP status codes]
+        Logging[Error Logging<br/>Structured error information]
+        Recovery[Recovery Mechanisms<br/>Retry logic, reconnection]
+    end
+    
+    subgraph "👤 User Experience"
+        UserFeedback[User Feedback<br/>Clear error messages]
+        Documentation[Error Documentation<br/>Troubleshooting guides]
+        Debugging[Debugging Support<br/>Verbose logging, config endpoint]
+    end
+    
+    ConfigErrors --> GracefulDegradation
+    NetworkErrors --> ErrorResponses
+    ProtocolErrors --> Recovery
+    ValidationErrors --> UserFeedback
+    
+    GracefulDegradation --> Logging
+    ErrorResponses --> Logging
+    Recovery --> Logging
+    UserFeedback --> Documentation
+    Logging --> Debugging
+```
+
+## Architecture Decisions
+
+### ADR-001: Configuration Priority System
+
+**Status**: Accepted  
+**Date**: August 2025  
+
+**Context**: Multiple configuration sources needed (CLI, environment, files) with clear precedence rules.
+
+**Decision**: Implement layered configuration with priority order: CLI flags > Environment variables > YAML files > Built-in defaults.
+
+**Consequences**:
+- ✅ Flexible deployment across all environments
+- ✅ Clear override behavior for operators
+- ✅ Backwards compatible with simple usage
+- ⚠️ Requires careful documentation of priority rules
+
+### ADR-002: Multi-Protocol Support in Single Service
+
+**Status**: Accepted  
+**Date**: August 2025  
+
+**Context**: Need to test HTTP, WebSocket, and SSE protocols without deploying multiple services.
+
+**Decision**: Implement all protocols in single Go service with shared configuration and state.
+
+**Consequences**:
+- ✅ Simplified deployment and management
+- ✅ Consistent configuration across protocols
+- ✅ Reduced resource overhead
+- ⚠️ Increased complexity in single binary
+
+### ADR-003: Swagger/OpenAPI Documentation
+
+**Status**: Accepted  
+**Date**: August 2025  
+
+**Context**: Need interactive API documentation for development and testing teams.
+
+**Decision**: Integrate swaggo/swag for automatic OpenAPI specification generation from code annotations.
+
+**Consequences**:
+- ✅ Self-documenting API with code changes
+- ✅ Interactive testing interface
+- ✅ Industry-standard documentation format
+- ⚠️ Additional build step and dependencies
+
+## Quality Requirements
+
+### Performance Requirements
+
+| Requirement | Target | Measurement Method |
+|-------------|--------|--------------------|
+| **Request Latency** | < 10ms baseline (excluding simulated delays) | HTTP request timing |
+| **Concurrent Connections** | Support 1000+ concurrent HTTP connections | Load testing with k6 |
+| **WebSocket Throughput** | Handle 100+ concurrent WebSocket connections | Connection stress testing |
+| **Memory Usage** | < 50MB baseline memory footprint | Resource monitoring |
+| **CPU Usage** | < 10% CPU under normal load | Performance profiling |
+
+### Reliability Requirements
+
+| Requirement | Target | Measurement Method |
+|-------------|--------|--------------------|
+| **Uptime** | 99.9% availability during testing periods | Health check monitoring |
+| **Graceful Shutdown** | < 5 seconds for clean shutdown | Termination testing |
+| **Error Recovery** | Automatic recovery from transient failures | Failure injection testing |
+| **Configuration Validation** | 100% of invalid configs rejected with clear messages | Configuration testing |
+
+### Security Requirements
+
+| Requirement | Implementation | Validation Method |
+|-------------|----------------|-------------------|
+| **Input Validation** | Sanitize all query parameters and WebSocket messages | Security testing |
+| **Resource Limits** | Implement connection limits and rate limiting | Abuse testing |
+| **No Sensitive Data** | No storage or logging of sensitive information | Code review |
+| **Container Security** | Minimal attack surface, non-root execution | Security scanning |
 
 ### Error Handling
 
@@ -372,3 +950,18 @@ graph TB
 | **Failure Rate** | Percentage of requests that should return error responses |
 | **WebSocket** | Full-duplex communication protocol over HTTP |
 | **Mock Service** | A service that simulates real service behavior for testing |
+
+---
+
+**Document Information:**
+- **Architecture Framework**: arc42 Template
+- **Last Updated**: August 30, 2025
+- **Version**: 1.0
+- **Authors**: Development Team
+- **Review Status**: Current
+
+**Log Levels:**
+- `INFO`: Normal operations, request/response logging
+- `WARN`: Unusual conditions, parameter validation issues  
+- `ERROR`: System errors, connection failures
+- `DEBUG`: Detailed diagnostic information

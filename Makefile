@@ -8,6 +8,21 @@ build: docs
 run: build
 	./dummy-responder
 
+run-custom-port: build
+	./dummy-responder -port 9090
+
+run-env-port: build
+	PORT=3000 ./dummy-responder
+
+run-config: build
+	./dummy-responder -config config.yml
+
+gen-config: build
+	./dummy-responder -gen-config
+
+help: build
+	./dummy-responder -help
+
 clean-deps:
 	go mod tidy
 
@@ -52,9 +67,18 @@ test-sse:
 test-all: test test-sse
 	@echo "All tests completed!"
 
+# Testing targets
+test-config: build
+	@echo "Testing configuration system..."
+	@./examples/test-configuration.sh
+
+test-all: test test-config
+	@echo "All tests completed!"
+
 # Cleanup
 clean:
 	rm -f dummy-responder
+	rm -f config.yml
 	docker rmi dummy-responder 2>/dev/null || true
 
 clean-docs:
@@ -75,3 +99,4 @@ install:
 	@echo "4. Direct Go:    go run main.go"
 	@echo "5. Docs:         make docs"
 	@echo "6. Test all:     make test-all"
+	@echo "7. Test config:  make test-config"

@@ -34,15 +34,19 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
+	"io/ioutil"
 	"log"
 	"math/rand"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
 	httpSwagger "github.com/swaggo/http-swagger"
 	"golang.org/x/net/websocket"
+	"gopkg.in/yaml.v3"
 
 	_ "gitlab.bjoernbartels.earth/devops/dummy-responder/docs" // This line is necessary for go-swagger to find your docs!
 )
@@ -59,7 +63,65 @@ const (
 	DefaultMessage      = "OK"
 	DefaultWSInterval   = 5 * time.Second
 	DefaultSSEInterval  = 3 * time.Second
+	DefaultConfigFile   = "config.yml"
 )
+
+// ServerConfig represents the overall server configuration
+type ServerConfig struct {
+	Server    ServerSettings    `yaml:"server" json:"server" description:"Server configuration"`
+	Defaults  DefaultSettings   `yaml:"defaults" json:"defaults" description:"Default response settings"`
+	WebSocket WebSocketSettings `yaml:"websocket" json:"websocket" description:"WebSocket configuration"`
+	SSE       SSESettings       `yaml:"sse" json:"sse" description:"Server-Sent Events configuration"`
+	Logging   LoggingSettings   `yaml:"logging" json:"logging" description:"Logging configuration"`
+}
+
+// ServerSettings represents server-level configuration
+type ServerSettings struct {
+	Port            string        `yaml:"port" json:"port" example:"8080" description:"Port to listen on"`
+	Host            string        `yaml:"host" json:"host" example:"localhost" description:"Host to bind to"`
+	ReadTimeout     time.Duration `yaml:"readTimeout" json:"readTimeout" example:"30s" description:"HTTP read timeout"`
+	WriteTimeout    time.Duration `yaml:"writeTimeout" json:"writeTimeout" example:"30s" description:"HTTP write timeout"`
+	MaxConnections  int           `yaml:"maxConnections" json:"maxConnections" example:"1000" description:"Maximum concurrent connections"`
+	EnableProfiling bool          `yaml:"enableProfiling" json:"enableProfiling" example:"false" description:"Enable pprof endpoints"`
+}
+
+// DefaultSettings represents default response behavior
+type DefaultSettings struct {
+	ResponseCode int     `yaml:"responseCode" json:"responseCode" example:"200" description:"Default HTTP status code"`
+	Message      string  `yaml:"message" json:"message" example:"Hello, World!" description:"Default response message"`
+	ContentType  string  `yaml:"contentType" json:"contentType" example:"text/plain" description:"Default content type"`
+	Delay        string  `yaml:"delay" json:"delay" example:"0s" description:"Default response delay"`
+	FailureRate  float64 `yaml:"failureRate" json:"failureRate" example:"0.0" description:"Default failure rate (0-1)"`
+	FailureCode  int     `yaml:"failureCode" json:"failureCode" example:"500" description:"Default failure status code"`
+}
+
+// WebSocketSettings represents WebSocket configuration
+type WebSocketSettings struct {
+	Enabled         bool   `yaml:"enabled" json:"enabled" example:"true" description:"Enable WebSocket endpoints"`
+	MessageDelay    string `yaml:"messageDelay" json:"messageDelay" example:"5s" description:"Delay between automatic messages"`
+	MaxClients      int    `yaml:"maxClients" json:"maxClients" example:"100" description:"Maximum WebSocket clients"`
+	PingInterval    string `yaml:"pingInterval" json:"pingInterval" example:"30s" description:"WebSocket ping interval"`
+	EnableEcho      bool   `yaml:"enableEcho" json:"enableEcho" example:"true" description:"Enable message echoing"`
+	EnableBroadcast bool   `yaml:"enableBroadcast" json:"enableBroadcast" example:"true" description:"Enable message broadcasting"`
+}
+
+// SSESettings represents Server-Sent Events configuration
+type SSESettings struct {
+	Enabled      bool   `yaml:"enabled" json:"enabled" example:"true" description:"Enable SSE endpoints"`
+	EventDelay   string `yaml:"eventDelay" json:"eventDelay" example:"3s" description:"Delay between SSE events"`
+	MaxClients   int    `yaml:"maxClients" json:"maxClients" example:"100" description:"Maximum SSE clients"`
+	KeepAlive    string `yaml:"keepAlive" json:"keepAlive" example:"30s" description:"SSE keep-alive interval"`
+	EnableEvents bool   `yaml:"enableEvents" json:"enableEvents" example:"true" description:"Enable automatic events"`
+}
+
+// LoggingSettings represents logging configuration
+type LoggingSettings struct {
+	Level       string `yaml:"level" json:"level" example:"INFO" description:"Log level (DEBUG, INFO, WARN, ERROR)"`
+	Format      string `yaml:"format" json:"format" example:"text" description:"Log format (text, json)"`
+	Timestamp   bool   `yaml:"timestamp" json:"timestamp" example:"true" description:"Include timestamps in logs"`
+	RequestLog  bool   `yaml:"requestLog" json:"requestLog" example:"true" description:"Log HTTP requests"`
+	ColorOutput bool   `yaml:"colorOutput" json:"colorOutput" example:"true" description:"Enable colored log output"`
+}
 
 // Config represents the configuration parameters for the dummy responder
 type Config struct {
@@ -105,9 +167,242 @@ type SSEEvent struct {
 	Type      string `json:"type" example:"sse" description:"Event type"`
 }
 
+// getEnvOrDefault returns environment variable value or default if not set
+func getEnvOrDefault(envVar, defaultValue string) string {
+	if value := os.Getenv(envVar); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
+// loadDefaultConfig returns a default configuration
+func loadDefaultConfig() *ServerConfig {
+	return &ServerConfig{
+		Server: ServerSettings{
+			Port:            DefaultPort,
+			Host:            "0.0.0.0",
+			ReadTimeout:     30 * time.Second,
+			WriteTimeout:    30 * time.Second,
+			MaxConnections:  1000,
+			EnableProfiling: false,
+		},
+		Defaults: DefaultSettings{
+			ResponseCode: DefaultResponseCode,
+			Message:      "Hello, World!",
+			ContentType:  ContentTypePlain,
+			Delay:        "0s",
+			FailureRate:  0.0,
+			FailureCode:  500,
+		},
+		WebSocket: WebSocketSettings{
+			Enabled:         true,
+			MessageDelay:    "5s",
+			MaxClients:      100,
+			PingInterval:    "30s",
+			EnableEcho:      true,
+			EnableBroadcast: true,
+		},
+		SSE: SSESettings{
+			Enabled:      true,
+			EventDelay:   "3s",
+			MaxClients:   100,
+			KeepAlive:    "30s",
+			EnableEvents: true,
+		},
+		Logging: LoggingSettings{
+			Level:       "INFO",
+			Format:      "text",
+			Timestamp:   true,
+			RequestLog:  true,
+			ColorOutput: true,
+		},
+	}
+}
+
+// loadConfigFromFile loads configuration from a YAML file
+func loadConfigFromFile(filename string) (*ServerConfig, error) {
+	// Start with defaults
+	config := loadDefaultConfig()
+
+	// Check if file exists
+	if _, err := os.Stat(filename); os.IsNotExist(err) {
+		return config, nil // Return defaults if file doesn't exist
+	}
+
+	// Read file
+	data, err := ioutil.ReadFile(filename)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read config file %s: %v", filename, err)
+	}
+
+	// Parse YAML
+	if err := yaml.Unmarshal(data, config); err != nil {
+		return nil, fmt.Errorf("failed to parse config file %s: %v", filename, err)
+	}
+
+	log.Printf("✅ Configuration loaded from %s", filename)
+	return config, nil
+}
+
+// applyEnvironmentOverrides applies environment variable overrides to config
+func applyEnvironmentOverrides(config *ServerConfig) {
+	if port := os.Getenv("PORT"); port != "" {
+		config.Server.Port = port
+	}
+	if host := os.Getenv("HOST"); host != "" {
+		config.Server.Host = host
+	}
+	if logLevel := os.Getenv("LOG_LEVEL"); logLevel != "" {
+		config.Logging.Level = logLevel
+	}
+	if maxConn := os.Getenv("MAX_CONNECTIONS"); maxConn != "" {
+		if val, err := strconv.Atoi(maxConn); err == nil {
+			config.Server.MaxConnections = val
+		}
+	}
+}
+
+// applyCLIOverrides applies command-line flag overrides to config
+func applyCLIOverrides(config *ServerConfig, port *string) {
+	if port != nil && *port != "" {
+		config.Server.Port = *port
+	}
+}
+
+// validateConfig validates the configuration
+func validateConfig(config *ServerConfig) error {
+	if config.Server.Port == "" {
+		return fmt.Errorf("server port cannot be empty")
+	}
+	if config.Server.MaxConnections <= 0 {
+		return fmt.Errorf("max connections must be positive")
+	}
+	if config.Defaults.FailureRate < 0 || config.Defaults.FailureRate > 1 {
+		return fmt.Errorf("failure rate must be between 0 and 1")
+	}
+	return nil
+}
+
+// fileExists checks if a file exists
+func fileExists(filename string) bool {
+	_, err := os.Stat(filename)
+	return !os.IsNotExist(err)
+}
+
+// generateExampleConfig generates an example configuration file
+func generateExampleConfig(filename string) error {
+	config := loadDefaultConfig()
+
+	data, err := yaml.Marshal(config)
+	if err != nil {
+		return fmt.Errorf("failed to marshal config: %v", err)
+	}
+
+	header := `# Dummy Responder Configuration File
+# This is an example configuration with all available options
+# Uncomment and modify values as needed
+
+`
+
+	fullContent := header + string(data)
+
+	if err := ioutil.WriteFile(filename, []byte(fullContent), 0644); err != nil {
+		return fmt.Errorf("failed to write config file: %v", err)
+	}
+
+	return nil
+}
+
 func main() {
+	// Define CLI flags
+	var (
+		port       = flag.String("port", "", "Port to listen on (overrides config file and environment)")
+		configFile = flag.String("config", DefaultConfigFile, "Path to configuration file")
+		help       = flag.Bool("help", false, "Show help message")
+		genConfig  = flag.Bool("gen-config", false, "Generate example configuration file")
+	)
+
+	// Custom usage message
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Dummy Responder - Configurable Mock Service\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: %s [OPTIONS]\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Options:\n")
+		flag.PrintDefaults()
+		fmt.Fprintf(os.Stderr, "\nConfiguration Priority (highest to lowest):\n")
+		fmt.Fprintf(os.Stderr, "  1. Command-line flags\n")
+		fmt.Fprintf(os.Stderr, "  2. Environment variables\n")
+		fmt.Fprintf(os.Stderr, "  3. Configuration file (%s)\n", DefaultConfigFile)
+		fmt.Fprintf(os.Stderr, "  4. Built-in defaults\n")
+		fmt.Fprintf(os.Stderr, "\nEnvironment Variables:\n")
+		fmt.Fprintf(os.Stderr, "  PORT         Port to listen on (default: %s)\n", DefaultPort)
+		fmt.Fprintf(os.Stderr, "  HOST         Host to bind to (default: 0.0.0.0)\n")
+		fmt.Fprintf(os.Stderr, "  LOG_LEVEL    Log level (DEBUG, INFO, WARN, ERROR)\n")
+		fmt.Fprintf(os.Stderr, "  MAX_CONNECTIONS  Maximum concurrent connections\n")
+		fmt.Fprintf(os.Stderr, "\nExamples:\n")
+		fmt.Fprintf(os.Stderr, "  %s                           # Use config.yml if exists, otherwise defaults\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s -port 9090                # Override port via CLI\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s -config custom.yml        # Use custom config file\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s -gen-config               # Generate example config.yml\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  PORT=3000 %s                 # Override port via env var\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "\nAPI Endpoints:\n")
+		fmt.Fprintf(os.Stderr, "  GET  /                HTTP responses with configurable parameters\n")
+		fmt.Fprintf(os.Stderr, "  GET  /health          Health check endpoint\n")
+		fmt.Fprintf(os.Stderr, "  GET  /config          Current configuration (JSON)\n")
+		fmt.Fprintf(os.Stderr, "  WS   /ws              WebSocket endpoint\n")
+		fmt.Fprintf(os.Stderr, "  GET  /sse, /events    Server-Sent Events endpoint\n")
+		fmt.Fprintf(os.Stderr, "  GET  /test            Interactive test page\n")
+		fmt.Fprintf(os.Stderr, "  GET  /swagger/        API documentation\n")
+	}
+
+	// Parse command line flags
+	flag.Parse()
+
+	// Show help if requested
+	if *help {
+		flag.Usage()
+		os.Exit(0)
+	}
+
+	// Generate config file if requested
+	if *genConfig {
+		if err := generateExampleConfig(*configFile); err != nil {
+			log.Fatalf("❌ Failed to generate config file: %v", err)
+		}
+		fmt.Printf("✅ Example configuration file generated: %s\n", *configFile)
+		fmt.Printf("💡 Edit the file and restart the service to use the new configuration\n")
+		os.Exit(0)
+	}
+
+	// Load configuration
+	config, err := loadConfigFromFile(*configFile)
+	if err != nil {
+		log.Fatalf("❌ Failed to load configuration: %v", err)
+	}
+
+	// Apply overrides in priority order
+	applyEnvironmentOverrides(config)
+	applyCLIOverrides(config, port)
+
+	// Validate configuration
+	if err := validateConfig(config); err != nil {
+		log.Fatalf("❌ Invalid configuration: %v", err)
+	}
+
+	// Print configuration info
+	fmt.Printf("🤖 Dummy Responder starting with configuration:\n")
+	fmt.Printf("   📡 Server: %s:%s\n", config.Server.Host, config.Server.Port)
+	fmt.Printf("   📝 Log level: %s\n", config.Logging.Level)
+	fmt.Printf("   🔗 Max connections: %d\n", config.Server.MaxConnections)
+	if *configFile != DefaultConfigFile || fileExists(*configFile) {
+		fmt.Printf("   📄 Config file: %s\n", *configFile)
+	}
+
+	// Setup routes
 	http.HandleFunc("/", handleRequest)
 	http.HandleFunc("/health", handleHealth)
+	http.HandleFunc("/config", func(w http.ResponseWriter, r *http.Request) {
+		handleConfigEndpoint(w, r, config)
+	})
 	http.HandleFunc("/ws", handleWebSocket)
 	http.HandleFunc("/sse", handleSSE)
 	http.HandleFunc("/events", handleSSE) // Alternative SSE endpoint
@@ -116,16 +411,19 @@ func main() {
 	// Swagger UI
 	http.HandleFunc("/swagger/", httpSwagger.WrapHandler)
 
-	port := DefaultPort
-	fmt.Printf("🤖 Dummy Responder starting on port %s\n", port)
-	fmt.Printf("📖 Usage: http://localhost:%s/?responseCode=200&failureRate=0.1&responseTime=500ms\n", port)
-	fmt.Printf("🔗 Example: http://localhost:%s/?responseCode=random&failureRate=0.2&responseTime=random\n", port)
-	fmt.Printf("🌐 WebSocket: ws://localhost:%s/ws?wsInterval=2s&message=Hello\n", port)
-	fmt.Printf("📡 SSE: http://localhost:%s/sse?sseInterval=1s&message=Event\n", port)
-	fmt.Printf("🧪 Test Page: http://localhost:%s/test\n", port)
-	fmt.Printf("📚 API Docs: http://localhost:%s/swagger/\n", port)
+	// Print startup information
+	fmt.Printf("📖 Usage: http://localhost:%s/?responseCode=200&failureRate=0.1&responseTime=500ms\n", config.Server.Port)
+	fmt.Printf("🔗 Example: http://localhost:%s/?responseCode=random&failureRate=0.2&responseTime=random\n", config.Server.Port)
+	fmt.Printf("🌐 WebSocket: ws://localhost:%s/ws?wsInterval=2s&message=Hello\n", config.Server.Port)
+	fmt.Printf("📡 SSE: http://localhost:%s/sse?sseInterval=1s&message=Event\n", config.Server.Port)
+	fmt.Printf("🧪 Test Page: http://localhost:%s/test\n", config.Server.Port)
+	fmt.Printf("📚 API Docs: http://localhost:%s/swagger/\n", config.Server.Port)
+	fmt.Printf("⚙️  Config: http://localhost:%s/config\n", config.Server.Port)
 
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	// Start server
+	serverAddr := ":" + config.Server.Port
+	log.Printf("🚀 Starting server on %s", serverAddr)
+	log.Fatal(http.ListenAndServe(serverAddr, nil))
 }
 
 // handleHealth godoc
@@ -144,6 +442,24 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 		"service":   ServiceName,
 		"timestamp": time.Now().Format(time.RFC3339),
 	})
+}
+
+// handleConfigEndpoint godoc
+//
+//	@Summary		Get current configuration
+//	@Description	Returns the current server configuration in JSON format
+//	@Tags			Config
+//	@Produce		json
+//	@Success		200	{object}	ServerConfig	"Current configuration"
+//	@Router			/config [get]
+func handleConfigEndpoint(w http.ResponseWriter, r *http.Request, config *ServerConfig) {
+	w.Header().Set(HeaderContentType, ContentTypeJSON)
+	w.Header().Set("Cache-Control", "no-cache")
+
+	if err := json.NewEncoder(w).Encode(config); err != nil {
+		http.Error(w, "Failed to encode configuration", http.StatusInternalServerError)
+		return
+	}
 }
 
 // handleRequest godoc
