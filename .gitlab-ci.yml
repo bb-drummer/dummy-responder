@@ -177,7 +177,6 @@ website:
     - cd website
     - rm -rf node_modules; rm -rf package-lock.json;
     - npm install
-    - ls -la node_modules/
     - npm run build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
@@ -216,7 +215,6 @@ docker-release:
     - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} ; fi
     - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} bbdrummer/${PROJECTNAME}:latest ; fi
     - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}:latest ; fi
-    - mv dist website/dist
     - cd website
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
