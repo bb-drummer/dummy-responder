@@ -16,7 +16,7 @@ COPY . .
 #RUN npm run build
 
 # Production stage
-FROM nginx:mainline-alpine
+FROM nginx:mainline-alpine as default
 
 VOLUME /tmp
 
