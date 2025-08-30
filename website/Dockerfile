@@ -7,13 +7,13 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci --only=production
+#RUN npm install
 
 # Copy source code
 COPY . .
 
 # Build the Vue application
-RUN npm run build
+#RUN npm run build
 
 # Production stage
 FROM nginx:mainline-alpine
@@ -30,6 +30,6 @@ RUN apk update && apk upgrade
 COPY nginx.conf /etc/nginx/nginx.conf
 
 # Copy built Vue app from build stage
-COPY --from=build-stage /app/dist /usr/share/nginx/html/
+COPY --from=build-stage /app/dist /app/docs/favicon.ico /app/docs/bg.png /usr/share/nginx/html/
 
-EXPOSE 80
+EXPOSE 8080

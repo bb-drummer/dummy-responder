@@ -56,6 +56,7 @@ test:
 	@echo "\nTesting delay..."
 	@time curl -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
 
+# Testing targets
 test-realtime:
 	@echo "Testing WebSocket and SSE functionality..."
 	@./examples/test-realtime.sh
@@ -64,15 +65,11 @@ test-sse:
 	@echo "Testing SSE (Server-Sent Events) for 5 seconds..."
 	@timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
 
-test-all: test test-sse
-	@echo "All tests completed!"
-
-# Testing targets
 test-config: build
 	@echo "Testing configuration system..."
 	@./examples/test-configuration.sh
 
-test-all: test test-config
+test-all: test test-sse test-config
 	@echo "All tests completed!"
 
 # Cleanup
@@ -100,3 +97,17 @@ install:
 	@echo "5. Docs:         make docs"
 	@echo "6. Test all:     make test-all"
 	@echo "7. Test config:  make test-config"
+
+update:
+	go get -u ./...
+	go mod tidy
+
+lint:
+	set -e
+	go install honnef.co/go/tools/cmd/staticcheck@latest
+	go vet ./...
+	staticcheck -fail -SA1019 ./...
+
+fmt:
+	go fmt ./...
+	go mod tidy

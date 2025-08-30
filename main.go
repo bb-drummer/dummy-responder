@@ -9,8 +9,8 @@
 //	@termsOfService	http://swagger.io/terms/
 //
 //	@contact.name	API Support
-//	@contact.url	https://github.com/your-org/dummy-responder
-//	@contact.email	support@example.com
+//	@contact.url	https://gitlab.bjoernbartels.earth/devops/dummy-responder
+//	@contact.email	info@bjoernbartels.earth
 //
 //	@license.name	MIT
 //	@license.url	https://opensource.org/licenses/MIT

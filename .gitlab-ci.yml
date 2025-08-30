@@ -46,6 +46,11 @@ stages:
   tags:
     - docker-runner
 
+.build-env2-template: &build-env2-job
+  image: node:20-alpine
+  tags:
+    - docker-runner
+
 .docker-dind-template: &dind-job
   image: bbdrummer/ci-docker-kubectl:latest
   #image: docker:stable
@@ -117,7 +122,7 @@ init:
     paths:
       - ${BUILD_LABEL_TMPFILE}
 
-go-lang:
+responder:
   <<: [*build-env-job, *pullcache, *project-variables]
   stage: build-app
   #when: manual
@@ -125,11 +130,11 @@ go-lang:
     - init
   cache: {}
   variables:
-    BUILD_INFO_FILE: ./build.txt
+    BUILD_INFO_FILE: ./build-go.txt
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
-    - git config --global url."git@gitlab.bjoernbartels.earth:my-application".insteadof "https://gitlab.bjoernbartels.earth/my-application"
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
@@ -149,6 +154,45 @@ go-lang:
     - ls -la ${BUILD_TARGET}/
   artifacts:
     paths:
+      - dummy-responder
+      - ${BUILD_TARGET}
+      - .cert
+
+website:
+  <<: [*build-env2-job, *pullcache, *project-variables]
+  stage: build-app
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  variables:
+    BUILD_INFO_FILE: ./dist/build.txt
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # build
+    - cd website
+    - npm install
+    - npm run build
+    # create build info file
+    - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
+    - echo -e "TAG=`git describe --always --tags`" >> ${BUILD_INFO_FILE}
+    - echo -e "COMMIT=${CI_COMMIT_SHA}" >> ${BUILD_INFO_FILE}
+    - echo -e "PIPELINE=${CI_PIPELINE_ID}" >> ${BUILD_INFO_FILE}
+    - echo -e "PROJECT=${PROJECTNAME}" >> ${BUILD_INFO_FILE}
+    - echo -e "NAMESPACE=${PROJECTNAMESPACE}" >> ${BUILD_INFO_FILE}
+    - echo -e "RELEASE=${RELEASE}" >> ${BUILD_INFO_FILE}
+    - echo -e "ENVIRONMENT=${ENVLABEL}" >> ${BUILD_INFO_FILE}
+    - echo -e "TEAMLABEL=${TEAMLABEL}" >> ${BUILD_INFO_FILE}
+    # print debug-info
+    - cat ${BUILD_INFO_FILE}
+    - ls -la ${BUILD_TARGET}/
+  artifacts:
+    paths:
+      - website/dist
       - ${BUILD_TARGET}
       - .cert
 
@@ -169,6 +213,15 @@ docker-release:
     - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} ; fi
     - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} bbdrummer/${PROJECTNAME}:latest ; fi
     - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}:latest ; fi
+    - mv dist website/dist
+    - cd website
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}:${RELEASE} bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_TAG} ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_TAG} ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_TAG} bbdrummer/${PROJECTNAME}-website:latest ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}-website:latest ; fi
 
 docker-manual:
   <<: [*dind-job, *pullcache, *project-variables]
@@ -185,6 +238,13 @@ docker-manual:
     - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
     - docker image tag bbdrummer/${PROJECTNAME}:${RELEASE} bbdrummer/${PROJECTNAME}:stable
     - docker push bbdrummer/${PROJECTNAME}:stable
+    - mv dist website/dist
+    - cd website
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA}
+    - docker image tag bbdrummer/${PROJECTNAME}-website:${RELEASE} bbdrummer/${PROJECTNAME}-website:stable
+    - docker push bbdrummer/${PROJECTNAME}-website:stable
 
 docker-dev:
   <<: [*dind-job, *pullcache, *project-variables]
@@ -200,6 +260,11 @@ docker-dev:
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
     - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
+    - mv dist website/dist
+    - cd website
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA}
 
 ############
 # k8s JOBS #
