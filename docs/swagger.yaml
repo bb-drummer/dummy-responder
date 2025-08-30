@@ -1,0 +1,448 @@
+basePath: /
+definitions:
+  main.Config:
+    properties:
+      contentType:
+        example: application/json
+        type: string
+      failureRate:
+        example: 0.1
+        type: number
+      message:
+        example: Hello World
+        type: string
+      responseCode:
+        example: 200
+        type: integer
+      responseTime:
+        example: 1s
+        type: string
+      sseInterval:
+        example: 3s
+        type: string
+      wsInterval:
+        example: 5s
+        type: string
+    type: object
+  main.HealthResponse:
+    properties:
+      service:
+        example: dummy-responder
+        type: string
+      status:
+        example: healthy
+        type: string
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+    type: object
+  main.Response:
+    properties:
+      config:
+        $ref: '#/definitions/main.Config'
+      message:
+        example: Hello World
+        type: string
+      requestInfo:
+        additionalProperties:
+          type: string
+        type: object
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+    type: object
+  main.SSEEvent:
+    properties:
+      counter:
+        example: 1
+        type: integer
+      message:
+        example: Hello SSE
+        type: string
+      service:
+        example: dummy-responder
+        type: string
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+      type:
+        example: sse
+        type: string
+    type: object
+  main.WebSocketMessage:
+    properties:
+      counter:
+        example: 1
+        type: integer
+      message:
+        example: Hello WebSocket
+        type: string
+      service:
+        example: dummy-responder
+        type: string
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+      type:
+        example: websocket
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+    url: https://github.com/your-org/dummy-responder
+  description: A configurable HTTP service for testing with WebSocket and SSE support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Dummy Responder API
+  version: "1.0"
+paths:
+  /:
+    delete:
+      consumes:
+      - application/json
+      description: Returns configurable HTTP responses with delays, status codes,
+        and failure simulation
+      parameters:
+      - description: HTTP status code (number or 'random')
+        example: "200"
+        in: query
+        name: responseCode
+        type: string
+      - description: Probability of error (0-1)
+        example: 0.1
+        in: query
+        name: failureRate
+        type: number
+      - description: Response delay (e.g., '1s', 'random')
+        example: 500ms
+        in: query
+        name: responseTime
+        type: string
+      - description: Custom response message
+        example: Hello World
+        in: query
+        name: message
+        type: string
+      - description: Response content type
+        example: application/json
+        in: query
+        name: contentType
+        type: string
+      produces:
+      - application/json
+      - text/plain
+      - text/html
+      responses:
+        "200":
+          description: Successful response
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad request (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "404":
+          description: Not found (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Server error (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+      summary: Configurable HTTP response endpoint
+      tags:
+      - HTTP
+    get:
+      consumes:
+      - application/json
+      description: Returns configurable HTTP responses with delays, status codes,
+        and failure simulation
+      parameters:
+      - description: HTTP status code (number or 'random')
+        example: "200"
+        in: query
+        name: responseCode
+        type: string
+      - description: Probability of error (0-1)
+        example: 0.1
+        in: query
+        name: failureRate
+        type: number
+      - description: Response delay (e.g., '1s', 'random')
+        example: 500ms
+        in: query
+        name: responseTime
+        type: string
+      - description: Custom response message
+        example: Hello World
+        in: query
+        name: message
+        type: string
+      - description: Response content type
+        example: application/json
+        in: query
+        name: contentType
+        type: string
+      produces:
+      - application/json
+      - text/plain
+      - text/html
+      responses:
+        "200":
+          description: Successful response
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad request (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "404":
+          description: Not found (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Server error (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+      summary: Configurable HTTP response endpoint
+      tags:
+      - HTTP
+    post:
+      consumes:
+      - application/json
+      description: Returns configurable HTTP responses with delays, status codes,
+        and failure simulation
+      parameters:
+      - description: HTTP status code (number or 'random')
+        example: "200"
+        in: query
+        name: responseCode
+        type: string
+      - description: Probability of error (0-1)
+        example: 0.1
+        in: query
+        name: failureRate
+        type: number
+      - description: Response delay (e.g., '1s', 'random')
+        example: 500ms
+        in: query
+        name: responseTime
+        type: string
+      - description: Custom response message
+        example: Hello World
+        in: query
+        name: message
+        type: string
+      - description: Response content type
+        example: application/json
+        in: query
+        name: contentType
+        type: string
+      produces:
+      - application/json
+      - text/plain
+      - text/html
+      responses:
+        "200":
+          description: Successful response
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad request (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "404":
+          description: Not found (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Server error (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+      summary: Configurable HTTP response endpoint
+      tags:
+      - HTTP
+    put:
+      consumes:
+      - application/json
+      description: Returns configurable HTTP responses with delays, status codes,
+        and failure simulation
+      parameters:
+      - description: HTTP status code (number or 'random')
+        example: "200"
+        in: query
+        name: responseCode
+        type: string
+      - description: Probability of error (0-1)
+        example: 0.1
+        in: query
+        name: failureRate
+        type: number
+      - description: Response delay (e.g., '1s', 'random')
+        example: 500ms
+        in: query
+        name: responseTime
+        type: string
+      - description: Custom response message
+        example: Hello World
+        in: query
+        name: message
+        type: string
+      - description: Response content type
+        example: application/json
+        in: query
+        name: contentType
+        type: string
+      produces:
+      - application/json
+      - text/plain
+      - text/html
+      responses:
+        "200":
+          description: Successful response
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad request (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "404":
+          description: Not found (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Server error (if configured)
+          schema:
+            $ref: '#/definitions/main.Response'
+      summary: Configurable HTTP response endpoint
+      tags:
+      - HTTP
+  /events:
+    get:
+      consumes:
+      - application/json
+      description: Streams Server-Sent Events with JSON data at configurable intervals
+      parameters:
+      - description: Custom event message
+        example: Hello SSE
+        in: query
+        name: message
+        type: string
+      - description: Event interval (e.g., '1s')
+        example: 3s
+        in: query
+        name: sseInterval
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE stream established
+          schema:
+            $ref: '#/definitions/main.SSEEvent'
+      summary: Server-Sent Events endpoint
+      tags:
+      - SSE
+  /health:
+    get:
+      consumes:
+      - application/json
+      description: Returns the service health status
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.HealthResponse'
+      summary: Health check endpoint
+      tags:
+      - Health
+  /sse:
+    get:
+      consumes:
+      - application/json
+      description: Streams Server-Sent Events with JSON data at configurable intervals
+      parameters:
+      - description: Custom event message
+        example: Hello SSE
+        in: query
+        name: message
+        type: string
+      - description: Event interval (e.g., '1s')
+        example: 3s
+        in: query
+        name: sseInterval
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE stream established
+          schema:
+            $ref: '#/definitions/main.SSEEvent'
+      summary: Server-Sent Events endpoint
+      tags:
+      - SSE
+  /test:
+    get:
+      consumes:
+      - application/json
+      description: Serves an HTML page for testing WebSocket and SSE functionality
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: HTML test page
+          schema:
+            type: string
+      summary: Interactive test page
+      tags:
+      - Testing
+  /ws:
+    get:
+      consumes:
+      - application/json
+      description: Establishes a WebSocket connection and streams JSON messages at
+        configurable intervals
+      parameters:
+      - description: Custom message content
+        example: Hello WebSocket
+        in: query
+        name: message
+        type: string
+      - description: Message interval (e.g., '2s')
+        example: 5s
+        in: query
+        name: wsInterval
+        type: string
+      produces:
+      - application/json
+      responses:
+        "101":
+          description: WebSocket connection established
+          schema:
+            $ref: '#/definitions/main.WebSocketMessage'
+      summary: WebSocket endpoint for real-time messaging
+      tags:
+      - WebSocket
+schemes:
+- http
+- ws
+swagger: "2.0"
+tags:
+- description: Health check endpoints
+  name: Health
+- description: Configurable HTTP response endpoints
+  name: HTTP
+- description: Real-time WebSocket messaging
+  name: WebSocket
+- description: Server-Sent Events streaming
+  name: SSE
+- description: Interactive testing pages
+  name: Testing

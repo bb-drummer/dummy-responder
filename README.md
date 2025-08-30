@@ -299,6 +299,30 @@ Perfect for testing, mocking, and simulating external services! 🚀
 | `/sse` | HTTP | Server-Sent Events endpoint | `/sse?sseInterval=1s&message=Event` |
 | `/events` | HTTP | Alternative SSE endpoint | Same as `/sse` |
 | `/test` | HTTP | Interactive test page | Built-in UI for testing WebSocket & SSE |
+| `/swagger/` | HTTP | **OpenAPI documentation** | **Interactive API documentation** |
+
+### 📚 API Documentation
+
+The service automatically generates **OpenAPI/Swagger documentation** with interactive API explorer:
+
+```bash
+# Generate documentation (included in build)
+make docs
+
+# View interactive API docs
+open http://localhost:8080/swagger/
+
+# Access raw OpenAPI spec
+curl http://localhost:8080/swagger/doc.json
+```
+
+**Features:**
+- ✅ **Complete API documentation** for all endpoints
+- ✅ **Interactive testing** directly from the docs
+- ✅ **Request/response examples** with proper schemas
+- ✅ **Parameter descriptions** and validation
+- ✅ **Response format specifications** for all content types
+- ✅ **WebSocket and SSE endpoint** documentation
 
 ### Project Structure
 ```
@@ -306,9 +330,13 @@ dummy-responder/
 ├── main.go              # Main application with WebSocket & SSE support
 ├── Dockerfile           # Container build
 ├── docker-compose.yml   # Local development
-├── Makefile            # Build automation
+├── Makefile            # Build automation with Swagger generation
 ├── k8s-example.yaml    # Kubernetes deployment
 ├── README.md           # This file
+├── docs/               # Auto-generated Swagger documentation
+│   ├── docs.go         # Generated Go docs
+│   ├── swagger.json    # OpenAPI JSON spec
+│   └── swagger.yaml    # OpenAPI YAML spec
 └── examples/           # Usage examples
     ├── test-scenarios.sh     # Executable test script
     ├── client-test.go        # Go client testing example
@@ -319,7 +347,13 @@ dummy-responder/
 
 ### Building
 ```bash
-# Initialize Go module
+# Build with documentation generation
+make build
+
+# Generate API documentation only
+make docs
+
+# Initialize Go module (if needed)
 go mod init dummy-responder
 
 # Build binary

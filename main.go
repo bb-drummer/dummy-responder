@@ -1,3 +1,35 @@
+// Package main Dummy Responder Service
+//
+// A lightweight HTTP service for testing and development with WebSocket and SSE support.
+// Perfect for mocking APIs, simulating network conditions, and testing real-time communication.
+//
+//	@title			Dummy Responder API
+//	@version		1.0
+//	@description	A configurable HTTP service for testing with WebSocket and SSE support
+//	@termsOfService	http://swagger.io/terms/
+//
+//	@contact.name	API Support
+//	@contact.url	https://github.com/your-org/dummy-responder
+//	@contact.email	support@example.com
+//
+//	@license.name	MIT
+//	@license.url	https://opensource.org/licenses/MIT
+//
+//	@host		localhost:8080
+//	@basePath	/
+//
+//	@schemes	http ws
+//
+//	@tag.name			Health
+//	@tag.description	Health check endpoints
+//	@tag.name			HTTP
+//	@tag.description	Configurable HTTP response endpoints
+//	@tag.name			WebSocket
+//	@tag.description	Real-time WebSocket messaging
+//	@tag.name			SSE
+//	@tag.description	Server-Sent Events streaming
+//	@tag.name			Testing
+//	@tag.description	Interactive testing pages
 package main
 
 import (
@@ -9,7 +41,10 @@ import (
 	"strconv"
 	"time"
 
+	httpSwagger "github.com/swaggo/http-swagger"
 	"golang.org/x/net/websocket"
+
+	_ "gitlab.bjoernbartels.earth/devops/dummy-responder/docs" // This line is necessary for go-swagger to find your docs!
 )
 
 const (
@@ -26,21 +61,48 @@ const (
 	DefaultSSEInterval  = 3 * time.Second
 )
 
+// Config represents the configuration parameters for the dummy responder
 type Config struct {
-	ResponseCode int     `json:"responseCode"`
-	FailureRate  float64 `json:"failureRate"`
-	ResponseTime string  `json:"responseTime"`
-	Message      string  `json:"message"`
-	ContentType  string  `json:"contentType"`
-	WSInterval   string  `json:"wsInterval"`
-	SSEInterval  string  `json:"sseInterval"`
+	ResponseCode int     `json:"responseCode" example:"200" description:"HTTP status code to return"`
+	FailureRate  float64 `json:"failureRate" example:"0.1" description:"Probability of returning error (0-1)"`
+	ResponseTime string  `json:"responseTime" example:"1s" description:"Delay before response"`
+	Message      string  `json:"message" example:"Hello World" description:"Custom response message"`
+	ContentType  string  `json:"contentType" example:"application/json" description:"Response content type"`
+	WSInterval   string  `json:"wsInterval" example:"5s" description:"WebSocket message interval"`
+	SSEInterval  string  `json:"sseInterval" example:"3s" description:"SSE event interval"`
 }
 
+// Response represents the standard HTTP response format
 type Response struct {
-	Message     string            `json:"message"`
-	RequestInfo map[string]string `json:"requestInfo"`
-	Timestamp   time.Time         `json:"timestamp"`
-	Config      Config            `json:"config"`
+	Message     string            `json:"message" example:"Hello World" description:"Response message"`
+	RequestInfo map[string]string `json:"requestInfo" description:"Information about the request"`
+	Timestamp   time.Time         `json:"timestamp" example:"2025-08-30T09:17:30Z" description:"Response timestamp"`
+	Config      Config            `json:"config" description:"Configuration used for this response"`
+}
+
+// HealthResponse represents the health check response
+type HealthResponse struct {
+	Status    string `json:"status" example:"healthy" description:"Service status"`
+	Service   string `json:"service" example:"dummy-responder" description:"Service name"`
+	Timestamp string `json:"timestamp" example:"2025-08-30T09:17:30Z" description:"Health check timestamp"`
+}
+
+// WebSocketMessage represents a WebSocket message format
+type WebSocketMessage struct {
+	Message   string `json:"message" example:"Hello WebSocket" description:"Message content"`
+	Counter   int    `json:"counter" example:"1" description:"Message counter"`
+	Timestamp string `json:"timestamp" example:"2025-08-30T09:17:30Z" description:"Message timestamp"`
+	Service   string `json:"service" example:"dummy-responder" description:"Service name"`
+	Type      string `json:"type" example:"websocket" description:"Message type"`
+}
+
+// SSEEvent represents a Server-Sent Event format
+type SSEEvent struct {
+	Message   string `json:"message" example:"Hello SSE" description:"Event message"`
+	Counter   int    `json:"counter" example:"1" description:"Event counter"`
+	Timestamp string `json:"timestamp" example:"2025-08-30T09:17:30Z" description:"Event timestamp"`
+	Service   string `json:"service" example:"dummy-responder" description:"Service name"`
+	Type      string `json:"type" example:"sse" description:"Event type"`
 }
 
 func main() {
@@ -51,6 +113,9 @@ func main() {
 	http.HandleFunc("/events", handleSSE) // Alternative SSE endpoint
 	http.HandleFunc("/test", handleTestPage)
 
+	// Swagger UI
+	http.HandleFunc("/swagger/", httpSwagger.WrapHandler)
+
 	port := DefaultPort
 	fmt.Printf("🤖 Dummy Responder starting on port %s\n", port)
 	fmt.Printf("📖 Usage: http://localhost:%s/?responseCode=200&failureRate=0.1&responseTime=500ms\n", port)
@@ -58,10 +123,20 @@ func main() {
 	fmt.Printf("🌐 WebSocket: ws://localhost:%s/ws?wsInterval=2s&message=Hello\n", port)
 	fmt.Printf("📡 SSE: http://localhost:%s/sse?sseInterval=1s&message=Event\n", port)
 	fmt.Printf("🧪 Test Page: http://localhost:%s/test\n", port)
+	fmt.Printf("📚 API Docs: http://localhost:%s/swagger/\n", port)
 
 	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
 
+// handleHealth godoc
+//
+//	@Summary		Health check endpoint
+//	@Description	Returns the service health status
+//	@Tags			Health
+//	@Accept			json
+//	@Produce		json
+//	@Success		200	{object}	HealthResponse
+//	@Router			/health [get]
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(HeaderContentType, ContentTypeJSON)
 	json.NewEncoder(w).Encode(map[string]string{
@@ -71,6 +146,26 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// handleRequest godoc
+//
+//	@Summary		Configurable HTTP response endpoint
+//	@Description	Returns configurable HTTP responses with delays, status codes, and failure simulation
+//	@Tags			HTTP
+//	@Accept			json
+//	@Produce		json,plain,html
+//	@Param			responseCode	query	string	false	"HTTP status code (number or 'random')"	example(200)
+//	@Param			failureRate		query	number	false	"Probability of error (0-1)"				example(0.1)
+//	@Param			responseTime	query	string	false	"Response delay (e.g., '1s', 'random')"	example(500ms)
+//	@Param			message			query	string	false	"Custom response message"					example(Hello World)
+//	@Param			contentType		query	string	false	"Response content type"						example(application/json)
+//	@Success		200				{object}	Response	"Successful response"
+//	@Success		400				{object}	Response	"Bad request (if configured)"
+//	@Success		404				{object}	Response	"Not found (if configured)"
+//	@Success		500				{object}	Response	"Server error (if configured)"
+//	@Router			/ [get]
+//	@Router			/ [post]
+//	@Router			/ [put]
+//	@Router			/ [delete]
 func handleRequest(w http.ResponseWriter, r *http.Request) {
 	// Parse configuration from query parameters
 	config := parseConfig(r)
@@ -226,6 +321,17 @@ func prettyJSON(v interface{}) string {
 	return string(b)
 }
 
+// handleWebSocket godoc
+//
+//	@Summary		WebSocket endpoint for real-time messaging
+//	@Description	Establishes a WebSocket connection and streams JSON messages at configurable intervals
+//	@Tags			WebSocket
+//	@Accept			json
+//	@Produce		json
+//	@Param			message		query	string	false	"Custom message content"		example(Hello WebSocket)
+//	@Param			wsInterval	query	string	false	"Message interval (e.g., '2s')"	example(5s)
+//	@Success		101			{object}	WebSocketMessage	"WebSocket connection established"
+//	@Router			/ws [get]
 func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	config := parseConfig(r)
 
@@ -265,6 +371,18 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	}).ServeHTTP(w, r)
 }
 
+// handleSSE godoc
+//
+//	@Summary		Server-Sent Events endpoint
+//	@Description	Streams Server-Sent Events with JSON data at configurable intervals
+//	@Tags			SSE
+//	@Accept			json
+//	@Produce		text/event-stream
+//	@Param			message		query	string	false	"Custom event message"			example(Hello SSE)
+//	@Param			sseInterval	query	string	false	"Event interval (e.g., '1s')"	example(3s)
+//	@Success		200			{object}	SSEEvent	"SSE stream established"
+//	@Router			/sse [get]
+//	@Router			/events [get]
 func handleSSE(w http.ResponseWriter, r *http.Request) {
 	config := parseConfig(r)
 
@@ -330,6 +448,15 @@ func init() {
 	// rand.Seed is deprecated in Go 1.20+, no need to seed anymore
 }
 
+// handleTestPage godoc
+//
+//	@Summary		Interactive test page
+//	@Description	Serves an HTML page for testing WebSocket and SSE functionality
+//	@Tags			Testing
+//	@Accept			json
+//	@Produce		html
+//	@Success		200	{string}	string	"HTML test page"
+//	@Router			/test [get]
 func handleTestPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(HeaderContentType, ContentTypeHTML)
 

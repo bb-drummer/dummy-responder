@@ -21,7 +21,8 @@ curl "http://localhost:8080/?responseCode=200&message=Hello&responseTime=1s"
 - **🌐 WebSocket support** - real-time message streaming 
 - **📡 Server-Sent Events (SSE)** - live event streaming
 - **🧪 Built-in test page** - interactive WebSocket & SSE testing
-- **📊 Multiple content types** - JSON, plain text, HTML
+- **� OpenAPI/Swagger documentation** - auto-generated API docs
+- **�📊 Multiple content types** - JSON, plain text, HTML
 - **⚡ Zero dependencies** - single binary, fast startup
 - **🐳 Container-ready** - lightweight Alpine-based image (~10MB)
 
@@ -75,6 +76,7 @@ open http://localhost:8080/test
 | `/ws` | WebSocket | Real-time message streaming |
 | `/sse`, `/events` | HTTP | Server-Sent Events streaming |
 | `/test` | HTTP | Interactive test page |
+| `/swagger/` | HTTP | **OpenAPI documentation** |
 
 ## 🎯 Perfect For
 
@@ -206,11 +208,19 @@ curl http://localhost:8080/health
 
 ## 🧪 Interactive Testing
 
+### Built-in Test Interface
 Visit `http://localhost:8080/test` in your browser for an interactive test page where you can:
 - Test WebSocket connections with custom parameters
 - Test SSE streams with configurable intervals
 - See real-time connection status and message logs
 - Easily experiment with different settings
+
+### API Documentation
+Visit `http://localhost:8080/swagger/` for **complete OpenAPI documentation** with:
+- **Interactive API explorer** - test endpoints directly from the docs
+- **Request/response examples** with proper schemas
+- **Parameter descriptions** and validation
+- **Complete endpoint coverage** including WebSocket and SSE
 
 ## 💡 Why Use Dummy Responder?
 

@@ -1,7 +1,7 @@
 .PHONY: build run docker test clean
 
 # Local development
-build:
+build: docs
 	go mod tidy
 	go build -o dummy-responder main.go
 
@@ -10,6 +10,17 @@ run: build
 
 clean-deps:
 	go mod tidy
+
+# API Documentation with Swagger
+docs:
+	@echo "Generating Swagger documentation..."
+	@go install github.com/swaggo/swag/cmd/swag@latest
+	@swag init -g main.go -o ./docs
+	@echo "Swagger docs generated at ./docs/"
+
+docs-docker:
+	@echo "Generating Swagger documentation with Docker..."
+	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.4 init -g ./main.go -o ./docs
 
 # Docker
 docker-build:
@@ -46,6 +57,11 @@ clean:
 	rm -f dummy-responder
 	docker rmi dummy-responder 2>/dev/null || true
 
+clean-docs:
+	rm -rf ./docs/
+
+clean-all: clean clean-docs
+
 # Quick deployment examples
 deploy-k8s:
 	@echo "Example Kubernetes deployment:"
@@ -57,3 +73,5 @@ install:
 	@echo "2. Docker:       make docker-run"
 	@echo "3. Compose:      make docker-compose"
 	@echo "4. Direct Go:    go run main.go"
+	@echo "5. Docs:         make docs"
+	@echo "6. Test all:     make test-all"
