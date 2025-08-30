@@ -203,7 +203,8 @@ docker-release:
     - release
     - tags
   dependencies:
-    - go-lang
+    - responder
+    - website
   script:
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
@@ -230,7 +231,8 @@ docker-manual:
   only:
     - master
   dependencies:
-    - go-lang
+    - responder
+    - website
   script:
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
@@ -254,7 +256,8 @@ docker-dev:
     - release
     - tags
   dependencies:
-    - go-lang
+    - responder
+    - website
   script:
     # build docker feature image
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
