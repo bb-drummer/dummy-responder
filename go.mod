@@ -1,3 +1,5 @@
 module gitlab.bjoernbartels.earth/devops/dummy-responder
 
 go 1.24.2
+
+require golang.org/x/net v0.43.0 // indirect

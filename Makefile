@@ -2,11 +2,14 @@
 
 # Local development
 build:
-	go mod init dummy-responder 2>/dev/null || true
+	go mod tidy
 	go build -o dummy-responder main.go
 
 run: build
 	./dummy-responder
+
+clean-deps:
+	go mod tidy
 
 # Docker
 docker-build:
@@ -26,6 +29,17 @@ test:
 	@curl -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
 	@echo "\nTesting delay..."
 	@time curl -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
+
+test-realtime:
+	@echo "Testing WebSocket and SSE functionality..."
+	@./examples/test-realtime.sh
+
+test-sse:
+	@echo "Testing SSE (Server-Sent Events) for 5 seconds..."
+	@timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
+
+test-all: test test-sse
+	@echo "All tests completed!"
 
 # Cleanup
 clean:

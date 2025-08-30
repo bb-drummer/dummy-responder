@@ -1,6 +1,6 @@
 # 🤖 Dummy Responder Service
 
-A simple, standalone HTTP service that responds with configurable status codes, delays, and failure rates. Perfect for testing external API integrations, simulating network conditions, and mocking services.
+A simple, standalone HTTP service that responds with configurable status codes, delays, and failure rates. Now with **WebSocket** and **Server-Sent Events (SSE)** support for real-time communication testing! Perfect for testing external API integrations, simulating network conditions, and mocking services.
 
 ## 🚀 Quick Start
 
@@ -29,7 +29,7 @@ make test         # Test functionality
 
 ## 📖 Usage Examples
 
-### Basic Usage
+### Basic HTTP Usage
 ```bash
 # Simple OK response
 curl http://localhost:8080/
@@ -41,7 +41,7 @@ curl http://localhost:8080/?responseCode=404
 curl http://localhost:8080/?responseCode=random
 ```
 
-### Advanced Configuration
+### Advanced HTTP Configuration
 ```bash
 # 500ms delay + 10% failure rate
 curl "http://localhost:8080/?responseTime=500ms&failureRate=0.1"
@@ -54,6 +54,25 @@ curl "http://localhost:8080/?contentType=text/plain&message=Plain%20text"
 curl "http://localhost:8080/?contentType=text/html&message=HTML%20response"
 ```
 
+### 🌐 WebSocket Usage
+```bash
+# Test WebSocket connection with wscat or websocat
+# Install: npm install -g wscat
+wscat -c "ws://localhost:8080/ws?message=Hello%20WebSocket&wsInterval=3s"
+
+# Or use the built-in test page
+open http://localhost:8080/test
+```
+
+### 📡 Server-Sent Events (SSE) Usage
+```bash
+# Test SSE with curl
+curl "http://localhost:8080/sse?message=Hello%20SSE&sseInterval=2s"
+
+# Or use the built-in test page
+open http://localhost:8080/test
+```
+
 ### Real-world Testing Scenarios
 ```bash
 # Simulate slow API
@@ -62,19 +81,24 @@ curl "http://localhost:8080/?responseTime=2s&message=Slow%20API"
 # Simulate unreliable service (30% failure rate)
 curl "http://localhost:8080/?failureRate=0.3&responseCode=200"
 
-# Simulate random network conditions
-curl "http://localhost:8080/?responseCode=random&responseTime=random&failureRate=0.1"
+# WebSocket with fast updates
+wscat -c "ws://localhost:8080/ws?wsInterval=500ms&message=Fast%20Updates"
+
+# SSE with custom intervals
+curl "http://localhost:8080/sse?sseInterval=5s&message=Slow%20Events"
 ```
 
 ## 🔧 Configuration Parameters
 
-| Parameter | Description | Examples | Default |
-|-----------|-------------|----------|---------|
-| `responseCode` | HTTP status code to return | `200`, `404`, `500`, `random` | `200` |
-| `failureRate` | Probability of returning error (0-1) | `0.1` (10%), `0.5` (50%) | `0.0` |
-| `responseTime` | Delay before response | `100ms`, `2s`, `random` | `0ms` |
-| `message` | Custom response message | `Hello World`, `API Down` | `OK` |
-| `contentType` | Response content type | `application/json`, `text/plain`, `text/html` | `application/json` |
+| Parameter | Description | Examples | Default | Applies To |
+|-----------|-------------|----------|---------|------------|
+| `responseCode` | HTTP status code to return | `200`, `404`, `500`, `random` | `200` | HTTP |
+| `failureRate` | Probability of returning error (0-1) | `0.1` (10%), `0.5` (50%) | `0.0` | HTTP |
+| `responseTime` | Delay before response | `100ms`, `2s`, `random` | `0ms` | HTTP |
+| `message` | Custom response message | `Hello World`, `API Down` | `OK` | All |
+| `contentType` | Response content type | `application/json`, `text/plain`, `text/html` | `application/json` | HTTP |
+| `wsInterval` | WebSocket message interval | `1s`, `500ms`, `5s` | `5s` | WebSocket |
+| `sseInterval` | SSE event interval | `1s`, `2s`, `10s` | `3s` | SSE |
 
 ## 🎯 Use Cases
 
@@ -83,16 +107,27 @@ curl "http://localhost:8080/?responseCode=random&responseTime=random&failureRate
 - **Test timeout handling** with `responseTime`
 - **Test error handling** with `failureRate`
 - **Simulate various HTTP status codes** for edge cases
+- **Test WebSocket connections** and real-time features
+- **Test Server-Sent Events** for live updates
+
+### Real-time Communication Testing
+- **WebSocket connection stability** testing
+- **SSE event streaming** validation
+- **Real-time notification** system testing
+- **Live dashboard** data simulation
+- **Chat application** backend simulation
 
 ### Load Testing
 - **Baseline performance testing** without external dependencies
 - **Network condition simulation** with random delays
 - **Failure scenario testing** with controlled failure rates
+- **Real-time connection** load testing
 
 ### Demo & Prototyping
 - **Quick API endpoint** for demos
 - **Placeholder service** during development
 - **Testing service discovery** and routing
+- **Real-time feature** demonstrations
 
 ## 🏗️ Deployment Options
 
@@ -151,9 +186,29 @@ The service is stateless and lightweight (~10MB container), making it perfect fo
     "failureRate": 0.1,
     "responseTime": "500ms",
     "message": "Hello",
-    "contentType": "application/json"
+    "contentType": "application/json",
+    "wsInterval": "5s",
+    "sseInterval": "3s"
   }
 }
+```
+
+### WebSocket Message Format
+```json
+{
+  "message": "Hello WebSocket",
+  "counter": 1,
+  "timestamp": "2025-08-29T14:30:00Z",
+  "service": "dummy-responder",
+  "type": "websocket"
+}
+```
+
+### SSE Event Format
+```
+id: 1
+event: message
+data: {"message":"Hello SSE","counter":1,"timestamp":"2025-08-29T14:30:00Z","service":"dummy-responder","type":"sse"}
 ```
 
 ### Health Endpoint
@@ -167,6 +222,14 @@ curl http://localhost:8080/health
   "timestamp": "2025-08-29T14:30:00Z"
 }
 ```
+
+## 🧪 Built-in Test Page
+
+Visit `http://localhost:8080/test` for an interactive test page where you can:
+- Test WebSocket connections with custom intervals and messages
+- Test SSE streams with configurable parameters
+- See real-time connection status and message logs
+- Easily connect/disconnect and experiment with different settings
 
 ## 🤝 Integration Examples
 
@@ -226,16 +289,32 @@ Perfect for testing, mocking, and simulating external services! 🚀
 
 ## 🛠️ Development
 
+### Available Endpoints
+
+| Endpoint | Protocol | Description | Example |
+|----------|----------|-------------|---------|
+| `/` | HTTP | Main endpoint with configurable responses | `/?responseCode=200&message=Hello` |
+| `/health` | HTTP | Health check endpoint | Always returns service status |
+| `/ws` | WebSocket | WebSocket endpoint with streaming messages | `ws://localhost:8080/ws?wsInterval=2s` |
+| `/sse` | HTTP | Server-Sent Events endpoint | `/sse?sseInterval=1s&message=Event` |
+| `/events` | HTTP | Alternative SSE endpoint | Same as `/sse` |
+| `/test` | HTTP | Interactive test page | Built-in UI for testing WebSocket & SSE |
+
 ### Project Structure
 ```
 dummy-responder/
-├── main.go              # Main application
+├── main.go              # Main application with WebSocket & SSE support
 ├── Dockerfile           # Container build
 ├── docker-compose.yml   # Local development
 ├── Makefile            # Build automation
 ├── k8s-example.yaml    # Kubernetes deployment
 ├── README.md           # This file
 └── examples/           # Usage examples
+    ├── test-scenarios.sh     # Executable test script
+    ├── client-test.go        # Go client testing example
+    ├── load-testing.md       # Load testing examples
+    ├── ci-cd-integration.md  # CI/CD pipeline examples
+    └── realtime-test.html    # WebSocket & SSE test page
 ```
 
 ### Building
