@@ -34,8 +34,12 @@ docs:
 	@echo "Swagger docs generated at ./docs/"
 
 docs-docker:
+	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
+
+apidocs:
 	@echo "Generating Swagger documentation with Docker..."
-	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.4 init -g ./main.go -o ./docs
+	rm -rf docs; mkdir -p docs
+	docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
 
 # Docker
 docker-build:
