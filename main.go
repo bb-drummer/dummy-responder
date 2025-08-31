@@ -2,41 +2,12 @@
 //
 // A lightweight HTTP service for testing and development with WebSocket and SSE support.
 // Perfect for mocking APIs, simulating network conditions, and testing real-time communication.
-//
-//	@title			Dummy Responder API
-//	@version		1.0
-//	@description	A configurable HTTP service for testing with WebSocket and SSE support
-//	@termsOfService	http://swagger.io/terms/
-//
-//	@contact.name	API Support
-//	@contact.url	https://gitlab.bjoernbartels.earth/devops/dummy-responder
-//	@contact.email	info@bjoernbartels.earth
-//
-//	@license.name	MIT
-//	@license.url	https://opensource.org/licenses/MIT
-//
-//	@host		api.responder.bjoernbartels.tech
-//	@basePath	/
-//
-//	@schemes	http ws
-//
-//	@tag.name			Health
-//	@tag.description	Health check endpoints
-//	@tag.name			HTTP
-//	@tag.description	Configurable HTTP response endpoints
-//	@tag.name			WebSocket
-//	@tag.description	Real-time WebSocket messaging
-//	@tag.name			SSE
-//	@tag.description	Server-Sent Events streaming
-//	@tag.name			Testing
-//	@tag.description	Interactive testing pages
 package main
 
 import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"math/rand"
 	"net/http"
@@ -57,6 +28,7 @@ const (
 	ContentTypeHTML     = "text/html"
 	ContentTypeSSE      = "text/event-stream"
 	HeaderContentType   = "Content-Type"
+	HeaderCacheControl  = "Cache-Control"
 	ServiceName         = "dummy-responder"
 	DefaultPort         = "8080"
 	DefaultResponseCode = 200
@@ -77,12 +49,12 @@ type ServerConfig struct {
 
 // ServerSettings represents server-level configuration
 type ServerSettings struct {
-	Port            string        `yaml:"port" json:"port" example:"8080" description:"Port to listen on"`
-	Host            string        `yaml:"host" json:"host" example:"localhost" description:"Host to bind to"`
-	ReadTimeout     time.Duration `yaml:"readTimeout" json:"readTimeout" example:"30s" description:"HTTP read timeout"`
-	WriteTimeout    time.Duration `yaml:"writeTimeout" json:"writeTimeout" example:"30s" description:"HTTP write timeout"`
-	MaxConnections  int           `yaml:"maxConnections" json:"maxConnections" example:"1000" description:"Maximum concurrent connections"`
-	EnableProfiling bool          `yaml:"enableProfiling" json:"enableProfiling" example:"false" description:"Enable pprof endpoints"`
+	Port            string `yaml:"port" json:"port" example:"8080" description:"Port to listen on"`
+	Host            string `yaml:"host" json:"host" example:"localhost" description:"Host to bind to"`
+	ReadTimeout     int    `yaml:"readTimeout" json:"readTimeout" example:"30" description:"HTTP read timeout in seconds"`
+	WriteTimeout    int    `yaml:"writeTimeout" json:"writeTimeout" example:"30" description:"HTTP write timeout in seconds"`
+	MaxConnections  int    `yaml:"maxConnections" json:"maxConnections" example:"1000" description:"Maximum concurrent connections"`
+	EnableProfiling bool   `yaml:"enableProfiling" json:"enableProfiling" example:"false" description:"Enable pprof endpoints"`
 }
 
 // DefaultSettings represents default response behavior
@@ -167,22 +139,14 @@ type SSEEvent struct {
 	Type      string `json:"type" example:"sse" description:"Event type"`
 }
 
-// getEnvOrDefault returns environment variable value or default if not set
-func getEnvOrDefault(envVar, defaultValue string) string {
-	if value := os.Getenv(envVar); value != "" {
-		return value
-	}
-	return defaultValue
-}
-
 // loadDefaultConfig returns a default configuration
 func loadDefaultConfig() *ServerConfig {
 	return &ServerConfig{
 		Server: ServerSettings{
 			Port:            DefaultPort,
 			Host:            "0.0.0.0",
-			ReadTimeout:     30 * time.Second,
-			WriteTimeout:    30 * time.Second,
+			ReadTimeout:     30, // x * time.Second,
+			WriteTimeout:    30, // x * time.Second,
 			MaxConnections:  1000,
 			EnableProfiling: false,
 		},
@@ -230,7 +194,7 @@ func loadConfigFromFile(filename string) (*ServerConfig, error) {
 	}
 
 	// Read file
-	data, err := ioutil.ReadFile(filename)
+	data, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config file %s: %v", filename, err)
 	}
@@ -306,13 +270,40 @@ func generateExampleConfig(filename string) error {
 
 	fullContent := header + string(data)
 
-	if err := ioutil.WriteFile(filename, []byte(fullContent), 0644); err != nil {
+	if err := os.WriteFile(filename, []byte(fullContent), 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %v", err)
 	}
 
 	return nil
 }
 
+// @title			Dummy Responder API
+// @version		1.0
+// @description	A configurable HTTP service for testing with WebSocket and SSE support
+// @termsOfService	http://swagger.io/terms/
+//
+// @contact.name	API Support
+// @contact.url	https://gitlab.bjoernbartels.earth/devops/dummy-responder
+// @contact.email	info@bjoernbartels.earth
+//
+// @license.name	MIT
+// @license.url	https://opensource.org/licenses/MIT
+//
+// @host	api.responder.bjoernbartels.tech
+// @basePath	/
+//
+// @schemes	https ws
+//
+// @tag.name			Health
+// @tag.description	Health check endpoints
+// @tag.name			HTTP
+// @tag.description	Configurable HTTP response endpoints
+// @tag.name			WebSocket
+// @tag.description	Real-time WebSocket messaging
+// @tag.name			SSE
+// @tag.description	Server-Sent Events streaming
+// @tag.name			Testing
+// @tag.description	Interactive testing pages
 func main() {
 	// Define CLI flags
 	var (
@@ -454,7 +445,7 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 //	@Router			/config [get]
 func handleConfigEndpoint(w http.ResponseWriter, r *http.Request, config *ServerConfig) {
 	w.Header().Set(HeaderContentType, ContentTypeJSON)
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set(HeaderCacheControl, "no-cache")
 
 	if err := json.NewEncoder(w).Encode(config); err != nil {
 		http.Error(w, "Failed to encode configuration", http.StatusInternalServerError)
@@ -519,6 +510,11 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 		Timestamp: time.Now(),
 		Config:    config,
 	}
+
+	// CORS
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 
 	// Set headers
 	w.Header().Set(HeaderContentType, contentType)
@@ -712,10 +708,10 @@ func handleSSE(w http.ResponseWriter, r *http.Request) {
 
 	// Set SSE headers
 	w.Header().Set(HeaderContentType, ContentTypeSSE)
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set(HeaderCacheControl, "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Headers", "Cache-Control")
+	w.Header().Set("Access-Control-Allow-Headers", HeaderCacheControl)
 
 	// Get the flusher
 	flusher, ok := w.(http.Flusher)
