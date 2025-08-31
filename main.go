@@ -2,34 +2,6 @@
 //
 // A lightweight HTTP service for testing and development with WebSocket and SSE support.
 // Perfect for mocking APIs, simulating network conditions, and testing real-time communication.
-//
-//	@title			Dummy Responder API
-//	@version		1.0
-//	@description	A configurable HTTP service for testing with WebSocket and SSE support
-//	@termsOfService	http://swagger.io/terms/
-//
-//	@contact.name	API Support
-//	@contact.url	https://gitlab.bjoernbartels.earth/devops/dummy-responder
-//	@contact.email	info@bjoernbartels.earth
-//
-//	@license.name	MIT
-//	@license.url	https://opensource.org/licenses/MIT
-//
-//	@host	api.responder.bjoernbartels.tech
-//	@basePath	/
-//
-//	@schemes	http ws
-//
-//	@tag.name			Health
-//	@tag.description	Health check endpoints
-//	@tag.name			HTTP
-//	@tag.description	Configurable HTTP response endpoints
-//	@tag.name			WebSocket
-//	@tag.description	Real-time WebSocket messaging
-//	@tag.name			SSE
-//	@tag.description	Server-Sent Events streaming
-//	@tag.name			Testing
-//	@tag.description	Interactive testing pages
 package main
 
 import (
@@ -305,6 +277,33 @@ func generateExampleConfig(filename string) error {
 	return nil
 }
 
+// @title			Dummy Responder API
+// @version		1.0
+// @description	A configurable HTTP service for testing with WebSocket and SSE support
+// @termsOfService	http://swagger.io/terms/
+//
+// @contact.name	API Support
+// @contact.url	https://gitlab.bjoernbartels.earth/devops/dummy-responder
+// @contact.email	info@bjoernbartels.earth
+//
+// @license.name	MIT
+// @license.url	https://opensource.org/licenses/MIT
+//
+// @host	api.responder.bjoernbartels.tech
+// @basePath	/
+//
+// @schemes	http ws
+//
+// @tag.name			Health
+// @tag.description	Health check endpoints
+// @tag.name			HTTP
+// @tag.description	Configurable HTTP response endpoints
+// @tag.name			WebSocket
+// @tag.description	Real-time WebSocket messaging
+// @tag.name			SSE
+// @tag.description	Server-Sent Events streaming
+// @tag.name			Testing
+// @tag.description	Interactive testing pages
 func main() {
 	// Define CLI flags
 	var (
