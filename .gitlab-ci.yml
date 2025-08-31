@@ -120,13 +120,13 @@ init:
   stage: build-init
   #when: manual
   before_script:
-    - apk add --update --no-cache alpine-sdk git docker make
+    #- apk add --update --no-cache alpine-sdk git docker make
     - export BUILD_LABEL=$(TZ=Europe/Berlin date +%Y%m%d.%H%M-$CI_COMMIT_REF_NAME)
   script:
     # save timestamp to file
     - echo $BUILD_LABEL > ${BUILD_LABEL_TMPFILE}
     - echo -e "\n\n\n\e[96mCreated new build label \e[107;30;1m $BUILD_LABEL \e[0m\n\n\n"
-    - make apidocs
+    #- make apidocs
   artifacts:
     paths:
       - docs
@@ -150,6 +150,7 @@ responder:
     # lint
     - make lint
     # build
+    - make docs
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
