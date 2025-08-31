@@ -1,0 +1,26 @@
+{
+  "name": "dummy-responder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev docs",
+    "build": "vitepress build docs",
+    "serve": "vitepress serve docs"
+  },
+  "devDependencies": {
+  },
+  "pnpm": {
+    "peerDependencyRules": {
+      "ignoreMissing": [
+        "@algolia/client-search"
+      ]
+    }
+  },
+  "dependencies": {
+    "mermaid": "^11.10.1",
+    "vitepress": "^1.6.4",
+    "vitepress-openapi": "^0.1.9",
+    "vitepress-plugin-mermaid": "^2.0.17",
+    "vue": "^3.4.14"
+  }
+}
