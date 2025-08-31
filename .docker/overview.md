@@ -2,11 +2,20 @@
 
 A lightweight, standalone HTTP service for testing and development with **WebSocket** and **Server-Sent Events (SSE)** support. Perfect for mocking APIs, simulating network conditions, and testing real-time communication.
 
+---
+
+- **Repository**: [GitLab](https://gitlab.bjoernbartels.earth/devops/dummy-responder)  
+- **Documentation**: [https://responder.bjoernbartels.tech](https://responder.bjoernbartels.tech/)  
+- **Live API**: [https://api.responder.bjoernbartels.tech](https://api.responder.bjoernbartels.tech/)   
+- **License**: [MIT](https://responder.bjoernbartels.tech/LICENSE.html)   
+
+---
+
 ## 🚀 Quick Start
 
 ```bash
 # Run with Docker
-docker run -p 8080:8080 your-registry/dummy-responder:latest
+docker run -p 8080:8080 bbdrummer/dummy-responder:latest
 
 # Test basic functionality
 curl http://localhost:8080/health
@@ -93,13 +102,13 @@ open http://localhost:8080/test
 ### Docker
 ```bash
 # Basic run
-docker run -p 8080:8080 dummy-responder
+docker run -p 8080:8080 bbdrummer/dummy-responder
 
 # With custom port
-docker run -p 3000:8080 dummy-responder
+docker run -p 3000:8080 bbdrummer/dummy-responder
 
 # Background with restart policy
-docker run -d --restart unless-stopped -p 8080:8080 dummy-responder
+docker run -d --restart unless-stopped -p 8080:8080 bbdrummer/dummy-responder
 ```
 
 ### Docker Compose
@@ -107,7 +116,7 @@ docker run -d --restart unless-stopped -p 8080:8080 dummy-responder
 version: '3.8'
 services:
   dummy-responder:
-    image: dummy-responder:latest
+    image: bbdrummer/dummy-responder:latest
     ports:
       - "8080:8080"
     restart: unless-stopped
@@ -131,7 +140,7 @@ spec:
     spec:
       containers:
       - name: dummy-responder
-        image: dummy-responder:latest
+        image: bbdrummer/dummy-responder:latest
         ports:
         - containerPort: 8080
         resources:
@@ -222,7 +231,7 @@ Visit `http://localhost:8080/swagger/` for **complete OpenAPI documentation** wi
 - **Parameter descriptions** and validation
 - **Complete endpoint coverage** including WebSocket and SSE
 
-## 💡 Why Use Dummy Responder?
+# 💡 Why Use Dummy Responder?
 
 1. **🚀 Fast startup** - Ready in milliseconds
 2. **🪶 Lightweight** - <10MB Docker image
@@ -234,8 +243,4 @@ Visit `http://localhost:8080/swagger/` for **complete OpenAPI documentation** wi
 
 Perfect for developers who need a reliable, configurable service for testing and development! 🎯
 
----
-
-**Repository**: [GitLab](https://gitlab.bjoernbartels.earth/devops/dummy-responder)  
-**Documentation**: Full README and examples included  
-**License**: MIT
+Visit [http://responder.bjoernbartels.tech/](http://responder.bjoernbartels.tech/) for **complete developers' documentation**.

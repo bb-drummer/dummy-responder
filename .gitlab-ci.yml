@@ -43,6 +43,8 @@ stages:
 
 .build-env-template: &build-env-job
   image: golang:1.24-alpine
+  services:
+    - name: docker:dind
   tags:
     - docker-runner
 
@@ -114,17 +116,20 @@ variables:
   ANSIBLE_PYTHON_INTERPRRTER: /usr/bin/python3
 
 init:
-  <<: [*build-env-job, *pushcache]
+  <<: [*k8s-job, *pushcache]
   stage: build-init
   #when: manual
   before_script:
+    #- apk add --update --no-cache alpine-sdk git docker make
     - export BUILD_LABEL=$(TZ=Europe/Berlin date +%Y%m%d.%H%M-$CI_COMMIT_REF_NAME)
   script:
     # save timestamp to file
     - echo $BUILD_LABEL > ${BUILD_LABEL_TMPFILE}
     - echo -e "\n\n\n\e[96mCreated new build label \e[107;30;1m $BUILD_LABEL \e[0m\n\n\n"
+    #- make apidocs
   artifacts:
     paths:
+      - docs
       - ${BUILD_LABEL_TMPFILE}
 
 responder:
@@ -138,11 +143,14 @@ responder:
     BUILD_INFO_FILE: ./build.txt
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh
+    - apk add --update --no-cache alpine-sdk git openssh docker
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
+    # lint
+    - make lint
     # build
+    - make docs
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
