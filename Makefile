@@ -42,6 +42,10 @@ help: build
 clean-deps:
 	go mod tidy
 
+server-dev:
+	go install github.com/mitranim/gow@latest
+	DEBUG=1 gow -c run -ldflags "-X 'gitlab.bjoernbartels.earth/devops/dummy-responder/cli.GitCommit=dev'" main.go
+
 # API Documentation with Swagger
 docs:
 	@echo "Generating Swagger documentation..."
