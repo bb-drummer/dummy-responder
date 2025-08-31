@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	httpSwagger "github.com/swaggo/http-swagger"
@@ -428,6 +429,7 @@ func main() {
 //	@Router			/health [get]
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(HeaderContentType, ContentTypeJSON)
+	applyCORS(w)
 	json.NewEncoder(w).Encode(map[string]string{
 		"status":    "healthy",
 		"service":   ServiceName,
@@ -446,6 +448,7 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 func handleConfigEndpoint(w http.ResponseWriter, r *http.Request, config *ServerConfig) {
 	w.Header().Set(HeaderContentType, ContentTypeJSON)
 	w.Header().Set(HeaderCacheControl, "no-cache")
+	applyCORS(w)
 
 	if err := json.NewEncoder(w).Encode(config); err != nil {
 		http.Error(w, "Failed to encode configuration", http.StatusInternalServerError)
@@ -501,20 +504,22 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 	response := Response{
 		Message: config.Message,
 		RequestInfo: map[string]string{
-			"method":     r.Method,
-			"path":       r.URL.Path,
-			"userAgent":  r.UserAgent(),
-			"remoteAddr": r.RemoteAddr,
-			"query":      r.URL.RawQuery,
+			"method":        r.Method,
+			"path":          r.URL.Path,
+			"userAgent":     r.UserAgent(),
+			"clientIP":      getClientIP(r),
+			"remoteAddr":    r.RemoteAddr,
+			"query":         r.URL.RawQuery,
+			"xForwardedFor": r.Header.Get("X-Forwarded-For"),
+			"xRealIP":       r.Header.Get("X-Real-IP"),
+			"host":          r.Host,
 		},
 		Timestamp: time.Now(),
 		Config:    config,
 	}
 
 	// CORS
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	applyCORS(w)
 
 	// Set headers
 	w.Header().Set(HeaderContentType, contentType)
@@ -614,6 +619,13 @@ func applyDelay(responseTime string) {
 	}
 }
 
+func applyCORS(w http.ResponseWriter) {
+	// CORS
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+}
+
 func shouldFail(failureRate float64) bool {
 	return rand.Float64() < failureRate
 }
@@ -631,6 +643,36 @@ func getRandomErrorCode() int {
 func prettyJSON(v interface{}) string {
 	b, _ := json.MarshalIndent(v, "", "  ")
 	return string(b)
+}
+
+// getClientIP extracts the real client IP from request headers, handling proxies and load balancers
+func getClientIP(r *http.Request) string {
+	// Check for X-Forwarded-For header (most common)
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		// X-Forwarded-For can contain multiple IPs, the first one is the original client
+		if idx := strings.Index(xff, ","); idx != -1 {
+			return strings.TrimSpace(xff[:idx])
+		}
+		return strings.TrimSpace(xff)
+	}
+
+	// Check for X-Real-IP header (used by some proxies)
+	if xri := r.Header.Get("X-Real-IP"); xri != "" {
+		return strings.TrimSpace(xri)
+	}
+
+	// Check for CF-Connecting-IP header (Cloudflare)
+	if cfip := r.Header.Get("CF-Connecting-IP"); cfip != "" {
+		return strings.TrimSpace(cfip)
+	}
+
+	// Check for X-Client-IP header (some proxies)
+	if xcip := r.Header.Get("X-Client-IP"); xcip != "" {
+		return strings.TrimSpace(xcip)
+	}
+
+	// Fall back to RemoteAddr if no proxy headers found
+	return r.RemoteAddr
 }
 
 // handleWebSocket godoc
@@ -710,8 +752,7 @@ func handleSSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(HeaderContentType, ContentTypeSSE)
 	w.Header().Set(HeaderCacheControl, "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Headers", HeaderCacheControl)
+	applyCORS(w)
 
 	// Get the flusher
 	flusher, ok := w.(http.Flusher)
