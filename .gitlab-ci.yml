@@ -43,6 +43,8 @@ stages:
 
 .build-env-template: &build-env-job
   image: golang:1.24-alpine
+  services:
+    - name: docker:dind
   tags:
     - docker-runner
 
@@ -142,6 +144,8 @@ responder:
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
+    # lint
+    - make lint
     # build
     - make apidocs
     - make build
