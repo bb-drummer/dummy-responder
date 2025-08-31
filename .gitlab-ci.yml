@@ -143,6 +143,7 @@ responder:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
+    - make apidocs
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}

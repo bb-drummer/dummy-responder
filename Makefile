@@ -1,7 +1,21 @@
 .PHONY: build run docker test clean
 
+update:
+	go get -u ./...
+	go mod tidy
+
+lint:
+	set -e
+	go install honnef.co/go/tools/cmd/staticcheck@latest
+	go vet ./...
+	staticcheck -fail -SA1019 ./...
+
+fmt:
+	go fmt ./...
+	go mod tidy
+	
 # Local development
-build: docs
+build: apidocs
 	go mod tidy
 	go build -o dummy-responder main.go
 
@@ -33,13 +47,11 @@ docs:
 	@swag init -g main.go -o ./docs
 	@echo "Swagger docs generated at ./docs/"
 
-docs-docker:
-	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
-
 apidocs:
 	@echo "Generating Swagger documentation with Docker..."
 	rm -rf docs; mkdir -p docs
-	docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
+	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
+	@echo "Swagger docs generated at ./docs/"
 
 # Docker
 docker-build:
@@ -101,17 +113,3 @@ install:
 	@echo "5. Docs:         make docs"
 	@echo "6. Test all:     make test-all"
 	@echo "7. Test config:  make test-config"
-
-update:
-	go get -u ./...
-	go mod tidy
-
-lint:
-	set -e
-	go install honnef.co/go/tools/cmd/staticcheck@latest
-	go vet ./...
-	staticcheck -fail -SA1019 ./...
-
-fmt:
-	go fmt ./...
-	go mod tidy
