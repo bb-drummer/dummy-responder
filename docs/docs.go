@@ -12,8 +12,8 @@ const docTemplate = `{
         "termsOfService": "http://swagger.io/terms/",
         "contact": {
             "name": "API Support",
-            "url": "https://github.com/your-org/dummy-responder",
-            "email": "support@example.com"
+            "url": "https://gitlab.bjoernbartels.earth/devops/dummy-responder",
+            "email": "info@bjoernbartels.earth"
         },
         "license": {
             "name": "MIT",
@@ -338,6 +338,26 @@ const docTemplate = `{
                 }
             }
         },
+        "/config": {
+            "get": {
+                "description": "Returns the current server configuration in JSON format",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Config"
+                ],
+                "summary": "Get current configuration",
+                "responses": {
+                    "200": {
+                        "description": "Current configuration",
+                        "schema": {
+                            "$ref": "#/definitions/main.ServerConfig"
+                        }
+                    }
+                }
+            }
+        },
         "/events": {
             "get": {
                 "description": "Streams Server-Sent Events with JSON data at configurable intervals",
@@ -536,6 +556,35 @@ const docTemplate = `{
                 }
             }
         },
+        "main.DefaultSettings": {
+            "type": "object",
+            "properties": {
+                "contentType": {
+                    "type": "string",
+                    "example": "text/plain"
+                },
+                "delay": {
+                    "type": "string",
+                    "example": "0s"
+                },
+                "failureCode": {
+                    "type": "integer",
+                    "example": 500
+                },
+                "failureRate": {
+                    "type": "number",
+                    "example": 0
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Hello, World!"
+                },
+                "responseCode": {
+                    "type": "integer",
+                    "example": 200
+                }
+            }
+        },
         "main.HealthResponse": {
             "type": "object",
             "properties": {
@@ -550,6 +599,31 @@ const docTemplate = `{
                 "timestamp": {
                     "type": "string",
                     "example": "2025-08-30T09:17:30Z"
+                }
+            }
+        },
+        "main.LoggingSettings": {
+            "type": "object",
+            "properties": {
+                "colorOutput": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "format": {
+                    "type": "string",
+                    "example": "text"
+                },
+                "level": {
+                    "type": "string",
+                    "example": "INFO"
+                },
+                "requestLog": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "timestamp": {
+                    "type": "boolean",
+                    "example": true
                 }
             }
         },
@@ -600,6 +674,80 @@ const docTemplate = `{
                 }
             }
         },
+        "main.SSESettings": {
+            "type": "object",
+            "properties": {
+                "enableEvents": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "eventDelay": {
+                    "type": "string",
+                    "example": "3s"
+                },
+                "keepAlive": {
+                    "type": "string",
+                    "example": "30s"
+                },
+                "maxClients": {
+                    "type": "integer",
+                    "example": 100
+                }
+            }
+        },
+        "main.ServerConfig": {
+            "type": "object",
+            "properties": {
+                "defaults": {
+                    "$ref": "#/definitions/main.DefaultSettings"
+                },
+                "logging": {
+                    "$ref": "#/definitions/main.LoggingSettings"
+                },
+                "server": {
+                    "$ref": "#/definitions/main.ServerSettings"
+                },
+                "sse": {
+                    "$ref": "#/definitions/main.SSESettings"
+                },
+                "websocket": {
+                    "$ref": "#/definitions/main.WebSocketSettings"
+                }
+            }
+        },
+        "main.ServerSettings": {
+            "type": "object",
+            "properties": {
+                "enableProfiling": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "host": {
+                    "type": "string",
+                    "example": "localhost"
+                },
+                "maxConnections": {
+                    "type": "integer",
+                    "example": 1000
+                },
+                "port": {
+                    "type": "string",
+                    "example": "8080"
+                },
+                "readTimeout": {
+                    "type": "integer",
+                    "example": 30
+                },
+                "writeTimeout": {
+                    "type": "integer",
+                    "example": 30
+                }
+            }
+        },
         "main.WebSocketMessage": {
             "type": "object",
             "properties": {
@@ -622,6 +770,35 @@ const docTemplate = `{
                 "type": {
                     "type": "string",
                     "example": "websocket"
+                }
+            }
+        },
+        "main.WebSocketSettings": {
+            "type": "object",
+            "properties": {
+                "enableBroadcast": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "enableEcho": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "maxClients": {
+                    "type": "integer",
+                    "example": 100
+                },
+                "messageDelay": {
+                    "type": "string",
+                    "example": "5s"
+                },
+                "pingInterval": {
+                    "type": "string",
+                    "example": "30s"
                 }
             }
         }
@@ -653,7 +830,7 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "localhost:8080",
+	Host:             "api.responder.bjoernbartels.tech",
 	BasePath:         "/",
 	Schemes:          []string{"http", "ws"},
 	Title:            "Dummy Responder API",

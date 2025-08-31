@@ -24,6 +24,27 @@ definitions:
         example: 5s
         type: string
     type: object
+  main.DefaultSettings:
+    properties:
+      contentType:
+        example: text/plain
+        type: string
+      delay:
+        example: 0s
+        type: string
+      failureCode:
+        example: 500
+        type: integer
+      failureRate:
+        example: 0
+        type: number
+      message:
+        example: Hello, World!
+        type: string
+      responseCode:
+        example: 200
+        type: integer
+    type: object
   main.HealthResponse:
     properties:
       service:
@@ -35,6 +56,24 @@ definitions:
       timestamp:
         example: "2025-08-30T09:17:30Z"
         type: string
+    type: object
+  main.LoggingSettings:
+    properties:
+      colorOutput:
+        example: true
+        type: boolean
+      format:
+        example: text
+        type: string
+      level:
+        example: INFO
+        type: string
+      requestLog:
+        example: true
+        type: boolean
+      timestamp:
+        example: true
+        type: boolean
     type: object
   main.Response:
     properties:
@@ -69,6 +108,58 @@ definitions:
         example: sse
         type: string
     type: object
+  main.SSESettings:
+    properties:
+      enableEvents:
+        example: true
+        type: boolean
+      enabled:
+        example: true
+        type: boolean
+      eventDelay:
+        example: 3s
+        type: string
+      keepAlive:
+        example: 30s
+        type: string
+      maxClients:
+        example: 100
+        type: integer
+    type: object
+  main.ServerConfig:
+    properties:
+      defaults:
+        $ref: '#/definitions/main.DefaultSettings'
+      logging:
+        $ref: '#/definitions/main.LoggingSettings'
+      server:
+        $ref: '#/definitions/main.ServerSettings'
+      sse:
+        $ref: '#/definitions/main.SSESettings'
+      websocket:
+        $ref: '#/definitions/main.WebSocketSettings'
+    type: object
+  main.ServerSettings:
+    properties:
+      enableProfiling:
+        example: false
+        type: boolean
+      host:
+        example: localhost
+        type: string
+      maxConnections:
+        example: 1000
+        type: integer
+      port:
+        example: "8080"
+        type: string
+      readTimeout:
+        example: 30
+        type: integer
+      writeTimeout:
+        example: 30
+        type: integer
+    type: object
   main.WebSocketMessage:
     properties:
       counter:
@@ -87,12 +178,33 @@ definitions:
         example: websocket
         type: string
     type: object
-host: localhost:8080
+  main.WebSocketSettings:
+    properties:
+      enableBroadcast:
+        example: true
+        type: boolean
+      enableEcho:
+        example: true
+        type: boolean
+      enabled:
+        example: true
+        type: boolean
+      maxClients:
+        example: 100
+        type: integer
+      messageDelay:
+        example: 5s
+        type: string
+      pingInterval:
+        example: 30s
+        type: string
+    type: object
+host: api.responder.bjoernbartels.tech
 info:
   contact:
-    email: support@example.com
+    email: info@bjoernbartels.earth
     name: API Support
-    url: https://github.com/your-org/dummy-responder
+    url: https://gitlab.bjoernbartels.earth/devops/dummy-responder
   description: A configurable HTTP service for testing with WebSocket and SSE support
   license:
     name: MIT
@@ -322,6 +434,19 @@ paths:
       summary: Configurable HTTP response endpoint
       tags:
       - HTTP
+  /config:
+    get:
+      description: Returns the current server configuration in JSON format
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Current configuration
+          schema:
+            $ref: '#/definitions/main.ServerConfig'
+      summary: Get current configuration
+      tags:
+      - Config
   /events:
     get:
       consumes:

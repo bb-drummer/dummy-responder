@@ -15,7 +15,7 @@
 //	@license.name	MIT
 //	@license.url	https://opensource.org/licenses/MIT
 //
-//	@host		api.responder.bjoernbartels.tech
+//	@host	api.responder.bjoernbartels.tech
 //	@basePath	/
 //
 //	@schemes	http ws
@@ -77,12 +77,12 @@ type ServerConfig struct {
 
 // ServerSettings represents server-level configuration
 type ServerSettings struct {
-	Port            string        `yaml:"port" json:"port" example:"8080" description:"Port to listen on"`
-	Host            string        `yaml:"host" json:"host" example:"localhost" description:"Host to bind to"`
-	ReadTimeout     time.Duration `yaml:"readTimeout" json:"readTimeout" example:"30s" description:"HTTP read timeout"`
-	WriteTimeout    time.Duration `yaml:"writeTimeout" json:"writeTimeout" example:"30s" description:"HTTP write timeout"`
-	MaxConnections  int           `yaml:"maxConnections" json:"maxConnections" example:"1000" description:"Maximum concurrent connections"`
-	EnableProfiling bool          `yaml:"enableProfiling" json:"enableProfiling" example:"false" description:"Enable pprof endpoints"`
+	Port            string `yaml:"port" json:"port" example:"8080" description:"Port to listen on"`
+	Host            string `yaml:"host" json:"host" example:"localhost" description:"Host to bind to"`
+	ReadTimeout     int    `yaml:"readTimeout" json:"readTimeout" example:"30" description:"HTTP read timeout in seconds"`
+	WriteTimeout    int    `yaml:"writeTimeout" json:"writeTimeout" example:"30" description:"HTTP write timeout in seconds"`
+	MaxConnections  int    `yaml:"maxConnections" json:"maxConnections" example:"1000" description:"Maximum concurrent connections"`
+	EnableProfiling bool   `yaml:"enableProfiling" json:"enableProfiling" example:"false" description:"Enable pprof endpoints"`
 }
 
 // DefaultSettings represents default response behavior
@@ -181,8 +181,8 @@ func loadDefaultConfig() *ServerConfig {
 		Server: ServerSettings{
 			Port:            DefaultPort,
 			Host:            "0.0.0.0",
-			ReadTimeout:     30 * time.Second,
-			WriteTimeout:    30 * time.Second,
+			ReadTimeout:     30, // x * time.Second,
+			WriteTimeout:    30, // x * time.Second,
 			MaxConnections:  1000,
 			EnableProfiling: false,
 		},
