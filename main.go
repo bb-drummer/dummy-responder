@@ -36,7 +36,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"math/rand"
 	"net/http"
@@ -57,6 +56,7 @@ const (
 	ContentTypeHTML     = "text/html"
 	ContentTypeSSE      = "text/event-stream"
 	HeaderContentType   = "Content-Type"
+	HeaderCacheControl  = "Cache-Control"
 	ServiceName         = "dummy-responder"
 	DefaultPort         = "8080"
 	DefaultResponseCode = 200
@@ -167,14 +167,6 @@ type SSEEvent struct {
 	Type      string `json:"type" example:"sse" description:"Event type"`
 }
 
-// getEnvOrDefault returns environment variable value or default if not set
-func getEnvOrDefault(envVar, defaultValue string) string {
-	if value := os.Getenv(envVar); value != "" {
-		return value
-	}
-	return defaultValue
-}
-
 // loadDefaultConfig returns a default configuration
 func loadDefaultConfig() *ServerConfig {
 	return &ServerConfig{
@@ -230,7 +222,7 @@ func loadConfigFromFile(filename string) (*ServerConfig, error) {
 	}
 
 	// Read file
-	data, err := ioutil.ReadFile(filename)
+	data, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config file %s: %v", filename, err)
 	}
@@ -306,7 +298,7 @@ func generateExampleConfig(filename string) error {
 
 	fullContent := header + string(data)
 
-	if err := ioutil.WriteFile(filename, []byte(fullContent), 0644); err != nil {
+	if err := os.WriteFile(filename, []byte(fullContent), 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %v", err)
 	}
 
@@ -454,7 +446,7 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 //	@Router			/config [get]
 func handleConfigEndpoint(w http.ResponseWriter, r *http.Request, config *ServerConfig) {
 	w.Header().Set(HeaderContentType, ContentTypeJSON)
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set(HeaderCacheControl, "no-cache")
 
 	if err := json.NewEncoder(w).Encode(config); err != nil {
 		http.Error(w, "Failed to encode configuration", http.StatusInternalServerError)
@@ -712,10 +704,10 @@ func handleSSE(w http.ResponseWriter, r *http.Request) {
 
 	// Set SSE headers
 	w.Header().Set(HeaderContentType, ContentTypeSSE)
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set(HeaderCacheControl, "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Headers", "Cache-Control")
+	w.Header().Set("Access-Control-Allow-Headers", HeaderCacheControl)
 
 	// Get the flusher
 	flusher, ok := w.(http.Flusher)
