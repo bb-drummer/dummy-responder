@@ -5,8 +5,8 @@
 server:
     port: "9000"
     host: 0.0.0.0
-    readTimeout: 30s
-    writeTimeout: 30s
+    readTimeout: 30
+    writeTimeout: 30
     maxConnections: 1000
     enableProfiling: false
 defaults:
