@@ -50,7 +50,7 @@ docs:
 apidocs:
 	@echo "Generating Swagger documentation with Docker..."
 	rm -rf docs; mkdir -p docs
-	@docker run --rm -v ./:/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
+	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
 	@echo "Swagger docs generated at ./docs/"
 
 # Docker
