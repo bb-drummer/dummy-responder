@@ -315,7 +315,7 @@ website-test:
     PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
     PATCH_SCRIPT: 'update-image-version.sh'
   stage: deploy-website
-  needs: [deploy-service]
+  needs: [service-test]
   environment:
     name: development
     deployment_tier: development
@@ -367,7 +367,7 @@ website-staging:
     PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
     PATCH_SCRIPT: 'update-image-version.sh'
   stage: deploy-website
-  needs: [deploy-service]
+  needs: [service-staging]
   environment:
     name: staging
     deployment_tier: staging
@@ -416,7 +416,7 @@ website-production:
     PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
     PATCH_SCRIPT: 'update-image-version.sh'
   stage: deploy-website
-  needs: [deploy-service]
+  needs: [service-production]
   environment:
     name: production
     deployment_tier: production
