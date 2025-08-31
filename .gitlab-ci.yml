@@ -116,7 +116,7 @@ variables:
   ANSIBLE_PYTHON_INTERPRRTER: /usr/bin/python3
 
 init:
-  <<: [*build-env-job, *pushcache]
+  <<: [*k8s-job, *pushcache]
   stage: build-init
   #when: manual
   before_script:
@@ -125,8 +125,10 @@ init:
     # save timestamp to file
     - echo $BUILD_LABEL > ${BUILD_LABEL_TMPFILE}
     - echo -e "\n\n\n\e[96mCreated new build label \e[107;30;1m $BUILD_LABEL \e[0m\n\n\n"
+    - make apidocs
   artifacts:
     paths:
+      - docs
       - ${BUILD_LABEL_TMPFILE}
 
 responder:
@@ -147,7 +149,6 @@ responder:
     # lint
     - make lint
     # build
-    - make apidocs
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
