@@ -12,9 +12,12 @@ hero:
     - theme: brand
       text: Get Started
       link: /user-guide
+    - theme: brand
+      text: Live API
+      link: https://api.responder.bjoernbartels.tech/
     - theme: alt
       text: View API Docs
-      link: http://localhost:8080/swagger/
+      link: https://api.responder.bjoernbartels.tech/swagger/
     - theme: alt
       text: Developer Guide
       link: /developer-guide

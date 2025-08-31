@@ -15,7 +15,7 @@
 //	@license.name	MIT
 //	@license.url	https://opensource.org/licenses/MIT
 //
-//	@host		localhost:8080
+//	@host		api.responder.bjoernbartels.tech
 //	@basePath	/
 //
 //	@schemes	http ws

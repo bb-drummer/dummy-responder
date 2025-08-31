@@ -24,7 +24,7 @@ export default withMermaid({
       { text: 'User Guide', link: '/user-guide' },
       { text: 'Documentation', link: '/arc42' },
       { text: 'Developer Guide', link: '/developer-guide' },
-      { text: 'API Docs', link: 'http://localhost:8080/swagger/' }
+      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' }
     ],
     sidebar: [
       {
@@ -42,7 +42,7 @@ export default withMermaid({
           { text: 'Configuration Reference', link: '/configuration' },
           { text: 'Architecture (arc42)', link: '/arc42' },
           { text: 'Product Requirements', link: '/prd' },
-          { text: 'API Documentation', link: 'http://localhost:8080/swagger/' }
+          { text: 'API Documentation', link: 'http://api.responder.bjoernbartels.tech/swagger/' }
         ]
       },
       {
@@ -59,7 +59,7 @@ export default withMermaid({
         collapsed: true,
         items: [
           { text: 'GitHub Repository', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' },
-          { text: 'Docker Hub', link: 'https://hub.docker.com/r/your-org/dummy-responder' },
+          { text: 'Docker Hub', link: 'https://hub.docker.com/r/bbdrummer/dummy-responder' },
           { text: 'Issues & Support', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues' }
         ]
       },

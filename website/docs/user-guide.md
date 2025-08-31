@@ -15,17 +15,17 @@ The fastest way to get started is with Docker:
 docker run -p 8080:8080 dummy-responder
 
 # Or use Docker Compose
-curl -O https://raw.githubusercontent.com/your-org/dummy-responder/main/docker-compose.yml
+curl -O https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/raw/master/docker-compose.yml
 docker-compose up
 ```
 
 ### Option 2: Pre-built Binary
 
-Download the latest binary for your platform from the [releases page](https://gitlab.bjoernbartels.earth/devops/dummy-responder/releases):
+Download the latest binary for your platform from the [releases page](https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/releases):
 
 ```bash
 # Download and run (example for Linux)
-wget https://gitlab.bjoernbartels.earth/devops/dummy-responder/releases/latest/download/dummy-responder-linux-amd64
+wget https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/releases/latest/download/dummy-responder-linux-amd64
 chmod +x dummy-responder-linux-amd64
 
 # Run with default settings (port 8080)
@@ -700,7 +700,7 @@ All examples and test scripts are available in the `examples/` directory:
 
 ## What's Next?
 
-- **Explore the API documentation** at `http://localhost:8080/swagger/`
+- **Explore the API documentation** at `http://api.responder.bjoernbartels.tech/swagger/`
 - **Try the interactive examples** in your browser
 - **Integrate with your testing pipeline**
 - **Check the developer guide** for advanced usage
@@ -708,4 +708,4 @@ All examples and test scripts are available in the `examples/` directory:
 
 ---
 
-Have questions? Check our [FAQ](https://gitlab.bjoernbartels.earth/devops/dummy-responder/wiki/FAQ) or [create an issue](https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues) for support.
+Have questions? Check our [FAQ](https://gitlab.bjoernbartels.earth/devops/dummy-responder/wiki/FAQ) or [create an issue](https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/issues) for support.

@@ -927,10 +927,10 @@ LOG_LEVEL=DEBUG go run main.go
 
 ### Development Setup
 
-1. **Fork the repository** on GitHub
+1. **Fork the repository**
 2. **Clone your fork**:
    ```bash
-   git clone https://github.com/your-username/dummy-responder.git
+   git clone https://gitlab.bjoernbartels.earth/devops/dummy-responder.git
    cd dummy-responder
    ```
 3. **Create a feature branch**:

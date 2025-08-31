@@ -2,8 +2,8 @@ stages:
   - build-init
   - build-app
   - build-image
-  - k8s-setup
-  - k8s-deploy
+  - deploy-service
+  - deploy-website
 
 ##########################
 # CACHE CONFIG TEMPLATES #
@@ -60,12 +60,17 @@ stages:
     - docker-runner
 
 .k8s-ansible-template: &k8s-job
-  image: bbdrummer/ci-kubectl:latest
+  image: bbdrummer/ci-docker-kubectl:latest
   tags:
     - docker-runner
   artifacts:
     paths:
       - .k8s/generated
+
+.ui-test-template: &ui-test-job
+  image: bbdrummer/cucumber-base:latest
+  tags:
+    - docker-runner
 
 .project-variables: &project-variables
   before_script:
@@ -270,6 +275,158 @@ docker-dev:
 ############
 # k8s JOBS #
 ############
+
+service-test:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/test/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-service
+  when: manual
+  environment:
+    name: development
+    deployment_tier: development
+    url: https://responder-dev.bjoernbartels.tech
+  except:
+    refs:
+      - master
+      - release
+      - tags
+      - production
+  script:
+    - echo "Patching kustomize for development - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+website-test:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/test/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder-website'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-website
+  needs: [deploy-service]
+  environment:
+    name: development
+    deployment_tier: development
+    url: https://responder-dev.bjoernbartels.tech
+  except:
+    refs:
+      - master
+      - release
+      - tags
+      - production
+  script:
+    - echo "Patching kustomize for development - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+service-staging:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/staging/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-service
+  when: manual
+  environment:
+    name: staging
+    deployment_tier: staging
+    url: https://responder-test.bjoernbartels.tech
+  only:
+    refs:
+      - master
+      - release
+  script:
+    - echo "Patching kustomize for staging - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+website-staging:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/staging/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder-website'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-website
+  needs: [deploy-service]
+  environment:
+    name: staging
+    deployment_tier: staging
+    url: https://responder-test.bjoernbartels.tech
+  only:
+    refs:
+      - master
+      - release
+  script:
+    - echo "Patching kustomize for staging - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+service-production:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/production/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder'
+    IMAGE_TAG: '${CI_COMMIT_TAG}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-service
+  #when: manual
+  environment:
+    name: production
+    deployment_tier: production
+    url: https://responder.bjoernbartels.tech
+  only:
+    refs:
+      - tags
+  script:
+    - echo "Patching kustomize for production - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+website-production:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/production/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder-website'
+    IMAGE_TAG: '${CI_COMMIT_TAG}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-website
+  needs: [deploy-service]
+  environment:
+    name: production
+    deployment_tier: production
+    url: https://responder.bjoernbartels.tech
+  only:
+    refs:
+      - tags
+  script:
+    - echo "Patching kustomize for production - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
 
 # .k8s-setup: &k8s-setup
 #   script:
