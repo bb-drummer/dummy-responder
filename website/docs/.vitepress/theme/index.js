@@ -22,12 +22,17 @@ export default {
       // Matomo's JS code
       var _paq = window._paq = window._paq || [];
       /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-      _paq.push(['trackPageView']);
       _paq.push(['enableLinkTracking']);
+      _paq.push(["setCookieDomain", "*.bjoernbartels.earth"]);
+      _paq.push(["setDomains", ["*.bjoernbartels.earth","*.bjoernbartels.tech","*.bjoernbartels.dev","*.bjoernbartels.name","*.bjoernbartels.net","*.björnbartels.de","*.björnbartels.name","*.dragon-projects.de","*.dragon-projects.net","*.xn--bjrnbartels-sfb.de","*.xn--bjrnbartels-sfb.name"]]);
+      _paq.push(["enableCrossDomainLinking"]);
+      _paq.push(["setDoNotTrack", true]);
+      _paq.push(['trackPageView']);
+      
       (function() {
           var u="//analytics.bjoernbartels.earth/piwik/";
           _paq.push(['setTrackerUrl', u+'matomo.php']);
-          _paq.push(['setSiteId', '6']);
+          _paq.push(['setSiteId', '4']);
           var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
           g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
       })();
