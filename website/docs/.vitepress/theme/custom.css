@@ -1,0 +1,15 @@
+:root {
+  --vp-layout-max-width: 100vw;
+}
+
+.VPDoc:not(.has-sidebar) .container {
+  max-width: calc(100vw - 400px) !important;
+}
+
+.VPDoc:not(.has-sidebar) .content {
+  max-width: calc(100vw - 400px) !important;
+}
+
+.VPDoc.has-aside .content-container {
+  max-width: calc(100vw - 400px) !important;
+}

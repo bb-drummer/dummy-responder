@@ -1,0 +1,601 @@
+stages:
+  - build-init
+  - build-app
+  - build-image
+  - deploy-service
+  - deploy-website
+
+##########################
+# CACHE CONFIG TEMPLATES #
+##########################
+
+.pushcache: &pushcache
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    untracked: true
+    paths:
+      # remove 'paths' to cache ALL untracked files
+      # cache JS dependencies
+      - node_modules
+      - package-lock.json
+      # cache PHP dependencies
+      - vendor
+      - composer-lock.json
+      # cache package/project stuff, non-artifacts
+      - dist
+      - public
+      - ${BUILD_LABEL_TMPFILE}
+    policy: push
+
+.pullcache: &pullcache
+  extends: .pushcache
+  cache:
+    policy: pull
+
+.pullpushcache: &pullpushcache
+  extends: .pushcache
+  cache:
+    policy: pull-push
+
+#########################
+# ENVIRONMENT TEMPLATES #
+#########################
+
+.build-env-template: &build-env-job
+  image: golang:1.24-alpine
+  tags:
+    - docker-runner
+
+.build-env2-template: &build-env2-job
+  image: node:20-alpine
+  tags:
+    - docker-runner
+
+.docker-dind-template: &dind-job
+  image: bbdrummer/ci-docker-kubectl:latest
+  #image: docker:stable
+  services:
+    - name: docker:dind
+  tags:
+    - docker-runner
+
+.k8s-ansible-template: &k8s-job
+  image: bbdrummer/ci-docker-kubectl:latest
+  tags:
+    - docker-runner
+  artifacts:
+    paths:
+      - .k8s/generated
+
+.ui-test-template: &ui-test-job
+  image: bbdrummer/cucumber-base:latest
+  tags:
+    - docker-runner
+
+.project-variables: &project-variables
+  before_script:
+    # get k8s config
+    - if [[ ! -z "${KUBECONFIG_DEPLOYUSER}" ]] && [[ ! -z "${KUBECONFIG}" ]] ; then echo "$(echo ${KUBECONFIG_DEPLOYUSER} | base64 -d)" > ${KUBECONFIG} ; fi
+    # normalize var values
+    - if [[ -z "${PROJECTNAME}" ]] ; then export PROJECTNAME="${CI_PROJECT_NAME}"; fi
+    - export PROJECTNAME=$(echo "${PROJECTNAME}" | sed 's/[^[:alnum:]]/-/g;s/^[-]*//;s/[-]*$//' | tr '[:upper:]' '[:lower:]')
+    #
+    - if [[ -z "${PROJECTNAMESPACE}" ]] ; then export PROJECTNAMESPACE="${CI_PROJECT_NAMESPACE}"; fi
+    - export PROJECTNAMESPACE=$(echo "${PROJECTNAMESPACE}" | sed 's/[^[:alnum:]]/-/g;s/^[-]*//;s/[-]*$//' | tr '[:upper:]' '[:lower:]')
+    #
+    - if [[ "${CI_COMMIT_REF_NAME}" == "master" ]] ; then export RELEASE="latest"; fi
+    - if [[ "${CI_COMMIT_REF_NAME}" == "release" ]] ; then export RELEASE="${CI_COMMIT_TAG}"; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then export RELEASE="${CI_COMMIT_TAG}"; fi
+    - if [[ -z "${RELEASE}" ]] ; then export RELEASE="${CI_COMMIT_SHA}"; fi
+    - export RELEASE=$(echo "${RELEASE}" | sed 's/[^[:alnum:]\.]/-/g;s/^[-]*//;s/[-]*$//' | tr '[:upper:]' '[:lower:]')
+    #
+    - if [[ "${CI_COMMIT_REF_NAME}" == "master" ]] ; then export ENVLABEL="staging"; export PROJECTNAMESPACE=$(echo "my-app-staging"); fi
+    - if [[ "${CI_COMMIT_REF_NAME}" == "release" ]] ; then export ENVLABEL="staging"; export PROJECTNAMESPACE=$(echo "my-app-staging"); fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then export ENVLABEL="production"; export PROJECTNAMESPACE=$(echo "my-app-prod"); fi
+    - if [[ -z "${ENVLABEL}" ]] ; then export ENVLABEL="development"; export PROJECTNAMESPACE=$(echo "my-app-dev"); fi
+    - export ENVLABEL=$(echo "${ENVLABEL}" | sed 's/[^[:alnum:]]/-/g;s/^[-]*//;s/[-]*$//' | tr '[:upper:]' '[:lower:]')
+    #
+    - if [[ -z "${TEAMLABEL}" ]] ; then export TEAMLABEL="${PROJECTNAME}-team"; fi
+    - export TEAMLABEL=$(echo "${TEAMLABEL}" | sed 's/[^[:alnum:]]/-/g;s/^[-]*//;s/[-]*$//' | tr '[:upper:]' '[:lower:]')
+    # k8s set/check context
+    - export PATH="/usr/local/bin:${PATH}"
+    - if [[ -t "kubectl version" ]] ; then kubectl config current-context; else echo -e "\e[33mNo kubectl available...!"; fi
+    - if [[ -t "kubectl version" ]] ; then kubectl version; fi
+
+#################
+# PIPELINE JOBS #
+#################
+
+variables:
+  BUILD_TARGET: .
+  BUILD_LABEL_TMPFILE: TMP_BUILD_LABEL
+  ANSIBLE_HOST_KEY_CHECKING: 'false'
+  ANSIBLE_FORCE_COLOR: 'true'
+  ANSIBLE_PYTHON_INTERPRRTER: /usr/bin/python3
+
+init:
+  <<: [*build-env-job, *pushcache]
+  stage: build-init
+  #when: manual
+  before_script:
+    - export BUILD_LABEL=$(TZ=Europe/Berlin date +%Y%m%d.%H%M-$CI_COMMIT_REF_NAME)
+  script:
+    # save timestamp to file
+    - echo $BUILD_LABEL > ${BUILD_LABEL_TMPFILE}
+    - echo -e "\n\n\n\e[96mCreated new build label \e[107;30;1m $BUILD_LABEL \e[0m\n\n\n"
+  artifacts:
+    paths:
+      - ${BUILD_LABEL_TMPFILE}
+
+responder:
+  <<: [*build-env-job, *pullcache, *project-variables]
+  stage: build-app
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  variables:
+    BUILD_INFO_FILE: ./build.txt
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # build
+    - make build
+    # create build info file
+    - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
+    - echo -e "TAG=`git describe --always --tags`" >> ${BUILD_INFO_FILE}
+    - echo -e "COMMIT=${CI_COMMIT_SHA}" >> ${BUILD_INFO_FILE}
+    - echo -e "PIPELINE=${CI_PIPELINE_ID}" >> ${BUILD_INFO_FILE}
+    - echo -e "PROJECT=${PROJECTNAME}" >> ${BUILD_INFO_FILE}
+    - echo -e "NAMESPACE=${PROJECTNAMESPACE}" >> ${BUILD_INFO_FILE}
+    - echo -e "RELEASE=${RELEASE}" >> ${BUILD_INFO_FILE}
+    - echo -e "ENVIRONMENT=${ENVLABEL}" >> ${BUILD_INFO_FILE}
+    - echo -e "TEAMLABEL=${TEAMLABEL}" >> ${BUILD_INFO_FILE}
+    # print debug-info
+    - cat ${BUILD_INFO_FILE}
+    - ls -la ${BUILD_TARGET}/
+  artifacts:
+    paths:
+      - dummy-responder
+      - ${BUILD_TARGET}
+      - .cert
+
+website:
+  <<: [*build-env2-job, *pullcache, *project-variables]
+  stage: build-app
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  variables:
+    BUILD_INFO_FILE: ./dist/build.txt
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # build
+    - cd website
+    - rm -rf node_modules; rm -rf package-lock.json;
+    - npm install
+    - npm run build
+    # create build info file
+    - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
+    - echo -e "TAG=`git describe --always --tags`" >> ${BUILD_INFO_FILE}
+    - echo -e "COMMIT=${CI_COMMIT_SHA}" >> ${BUILD_INFO_FILE}
+    - echo -e "PIPELINE=${CI_PIPELINE_ID}" >> ${BUILD_INFO_FILE}
+    - echo -e "PROJECT=${PROJECTNAME}" >> ${BUILD_INFO_FILE}
+    - echo -e "NAMESPACE=${PROJECTNAMESPACE}" >> ${BUILD_INFO_FILE}
+    - echo -e "RELEASE=${RELEASE}" >> ${BUILD_INFO_FILE}
+    - echo -e "ENVIRONMENT=${ENVLABEL}" >> ${BUILD_INFO_FILE}
+    - echo -e "TEAMLABEL=${TEAMLABEL}" >> ${BUILD_INFO_FILE}
+    # print debug-info
+    - cat ${BUILD_INFO_FILE}
+    - ls -la ${BUILD_TARGET}/
+  artifacts:
+    paths:
+      - website/dist
+      - ${BUILD_TARGET}
+      - .cert
+
+docker-release:
+  <<: [*dind-job, *pullcache, *project-variables]
+  stage: build-image
+  only:
+    - release
+    - tags
+  dependencies:
+    - responder
+    - website
+  script:
+    # build docker image and tag with version
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}:${RELEASE} bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}:${CI_COMMIT_TAG} bbdrummer/${PROJECTNAME}:latest ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}:latest ; fi
+    - cd website
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}:${RELEASE} bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_TAG} ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_TAG} ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker image tag bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_TAG} bbdrummer/${PROJECTNAME}-website:latest ; fi
+    - if [[ ! -z "${CI_COMMIT_TAG}" ]] ; then docker push bbdrummer/${PROJECTNAME}-website:latest ; fi
+
+docker-manual:
+  <<: [*dind-job, *pullcache, *project-variables]
+  stage: build-image
+  when: manual
+  only:
+    - master
+  dependencies:
+    - responder
+    - website
+  script:
+    # build docker image and tag with version
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
+    - docker image tag bbdrummer/${PROJECTNAME}:${RELEASE} bbdrummer/${PROJECTNAME}:stable
+    - docker push bbdrummer/${PROJECTNAME}:stable
+    - cd website
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA}
+    - docker image tag bbdrummer/${PROJECTNAME}-website:${RELEASE} bbdrummer/${PROJECTNAME}-website:stable
+    - docker push bbdrummer/${PROJECTNAME}-website:stable
+
+docker-dev:
+  <<: [*dind-job, *pullcache, *project-variables]
+  stage: build-image
+  except:
+    - master
+    - release
+    - tags
+  dependencies:
+    - responder
+    - website
+  script:
+    # build docker feature image
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA}
+    - cd website
+    - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
+    - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA} .
+    - docker push bbdrummer/${PROJECTNAME}-website:${CI_COMMIT_SHA}
+
+############
+# k8s JOBS #
+############
+
+service-test:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/test/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-service
+  when: manual
+  environment:
+    name: development
+    deployment_tier: development
+    url: https://responder-dev.bjoernbartels.tech
+  except:
+    refs:
+      - master
+      - release
+      - tags
+      - production
+  script:
+    - echo "Patching kustomize for development - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+website-test:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/test/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder-website'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-website
+  needs: [service-test]
+  environment:
+    name: development
+    deployment_tier: development
+    url: https://responder-dev.bjoernbartels.tech
+  except:
+    refs:
+      - master
+      - release
+      - tags
+      - production
+  script:
+    - echo "Patching kustomize for development - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+service-staging:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/staging/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-service
+  when: manual
+  environment:
+    name: staging
+    deployment_tier: staging
+    url: https://responder-test.bjoernbartels.tech
+  only:
+    refs:
+      - master
+      - release
+  script:
+    - echo "Patching kustomize for staging - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+website-staging:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/staging/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder-website'
+    IMAGE_TAG: '${CI_COMMIT_SHA}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-website
+  needs: [service-staging]
+  environment:
+    name: staging
+    deployment_tier: staging
+    url: https://responder-test.bjoernbartels.tech
+  only:
+    refs:
+      - master
+      - release
+  script:
+    - echo "Patching kustomize for staging - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+service-production:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/production/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder'
+    IMAGE_TAG: '${CI_COMMIT_TAG}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-service
+  #when: manual
+  environment:
+    name: production
+    deployment_tier: production
+    url: https://responder.bjoernbartels.tech
+  only:
+    refs:
+      - tags
+  script:
+    - echo "Patching kustomize for production - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+website-production:
+  <<: [*k8s-job, *pullpushcache, *project-variables]
+  variables:
+    PATCH_KUSTOMIZE: '1'
+    APP_PATH: 'environments/eu/production/dev-dummy-responder'
+    IMAGE_NAME: 'bbdrummer/dummy-responder-website'
+    IMAGE_TAG: '${CI_COMMIT_TAG}'
+    PUSH_REPO_OWNER: 'devops/k8s'
+    PUSH_REPO_SLUG: 'argocd-applications'
+    PUSH_CLIENT_KEY: '${CI_PIPELINE_SSH_KEY}'
+    PATCH_SCRIPT: 'update-image-version.sh'
+  stage: deploy-website
+  needs: [service-production]
+  environment:
+    name: production
+    deployment_tier: production
+    url: https://responder.bjoernbartels.tech
+  only:
+    refs:
+      - tags
+  script:
+    - echo "Patching kustomize for production - ${IMAGE_NAME}:${IMAGE_TAG}"
+    - bash argocd-patch
+
+# .k8s-setup: &k8s-setup
+#   script:
+#     - export ANSIBLE_CONFIG="./ansible.cfg";
+#     - ansible-playbook -v -l localhost ./.k8s/plays/setup.yml --extra-vars "{\"releases\":{\"the_module\":\"${RELEASE}\",\"a_module\":\"${RELEASE}\",\"some_module\":\"${RELEASE}\",\"another_module\":\"${RELEASE}\"}}" --extra-vars " namespace=${PROJECTNAMESPACE} project=${PROJECTNAME} release=${RELEASE} teamlabel=${TEAMLABEL} app_env=${ENVLABEL} database_root_password=${MYSQL_ROOT_PASSWORD} database_password=${MYSQL_PASSWORD} redis_url=${REDIS_DSN_NOAUTH} entrypoint_etcd_password=${ENTRYPOINT_ETCD_PASSWORD} entrypoint_sso_client_secret=${ENTRYPOINT_SSO_CLIENT_SECRET} entrypoint_sso_admin_password=${ENTRYPOINT_SSO_ADMIN_PASSWORD} entrypoint_jwt_secret=${ENTRYPOINT_JWT_SECRET} entrypoint_cookie_secret=${ENTRYPOINT_COOKIE_SECRET} entrypoint_session_secret=${ENTRYPOINT_SESSION_SECRET}"
+#     - if [[ ! -z "$DEBUG" ]] ; then cat .k8s/generated/setup/setup.yml; fi
+
+# .k8s-deploy: &k8s-deploy
+#   script:
+#     - export ANSIBLE_CONFIG="./ansible.cfg";
+#     - ansible-playbook -v -l localhost ./.k8s/plays/deploy.yml --extra-vars "{\"releases\":{\"the_module\":\"${RELEASE}\",\"a_module\":\"${RELEASE}\",\"some_module\":\"${RELEASE}\",\"another_module\":\"${RELEASE}\"}}" --extra-vars " namespace=${PROJECTNAMESPACE} project=${PROJECTNAME} release=${RELEASE} teamlabel=${TEAMLABEL} app_env=${ENVLABEL} database_root_password=${MYSQL_ROOT_PASSWORD} database_password=${MYSQL_PASSWORD} redis_url=${REDIS_DSN_NOAUTH} entrypoint_etcd_password=${ENTRYPOINT_ETCD_PASSWORD} entrypoint_sso_client_secret=${ENTRYPOINT_SSO_CLIENT_SECRET} entrypoint_sso_admin_password=${ENTRYPOINT_SSO_ADMIN_PASSWORD} entrypoint_jwt_secret=${ENTRYPOINT_JWT_SECRET} entrypoint_cookie_secret=${ENTRYPOINT_COOKIE_SECRET} entrypoint_session_secret=${ENTRYPOINT_SESSION_SECRET}"
+#     - if [[ ! -z "$DEBUG" ]] ; then cat .k8s/generated/deploy/service-deployment.yml; fi
+
+# .k8s-undeploy: &k8s-undeploy
+#   script:
+#     - export ANSIBLE_CONFIG="./ansible.cfg";
+#     - ansible-playbook -v -l localhost ./.k8s/plays/remove-deployment.yml --extra-vars "{\"releases\":{\"the_module\":\"${RELEASE}\",\"a_module\":\"${RELEASE}\",\"some_module\":\"${RELEASE}\",\"another_module\":\"${RELEASE}\"}}" --extra-vars " namespace=${PROJECTNAMESPACE} project=${PROJECTNAME} release=${RELEASE} teamlabel=${TEAMLABEL} app_env=${ENVLABEL} database_root_password=${MYSQL_ROOT_PASSWORD} database_password=${MYSQL_PASSWORD} redis_url=${REDIS_DSN_NOAUTH} entrypoint_etcd_password=${ENTRYPOINT_ETCD_PASSWORD} entrypoint_sso_client_secret=${ENTRYPOINT_SSO_CLIENT_SECRET} entrypoint_sso_admin_password=${ENTRYPOINT_SSO_ADMIN_PASSWORD} entrypoint_jwt_secret=${ENTRYPOINT_JWT_SECRET} entrypoint_cookie_secret=${ENTRYPOINT_COOKIE_SECRET} entrypoint_session_secret=${ENTRYPOINT_SESSION_SECRET}"
+#     - if [[ ! -z "$DEBUG" ]] ; then cat .k8s/generated/remove/remove-deployment.yml; fi
+
+# .k8s-cleanup: &k8s-cleanup
+#   script:
+#     - export ANSIBLE_CONFIG="./ansible.cfg"
+#     - ansible-playbook -v -l localhost ./.k8s/plays/remove.yml --extra-vars "{\"releases\":{\"the_module\":\"${RELEASE}\",\"a_module\":\"${RELEASE}\",\"some_module\":\"${RELEASE}\",\"another_module\":\"${RELEASE}\"}}" --extra-vars " namespace=${PROJECTNAMESPACE} project=${PROJECTNAME} release=${RELEASE} teamlabel=${TEAMLABEL} app_env=${ENVLABEL} database_root_password=${MYSQL_ROOT_PASSWORD} database_password=${MYSQL_PASSWORD} redis_url=${REDIS_DSN_NOAUTH} entrypoint_etcd_password=${ENTRYPOINT_ETCD_PASSWORD} entrypoint_sso_client_secret=${ENTRYPOINT_SSO_CLIENT_SECRET} entrypoint_sso_admin_password=${ENTRYPOINT_SSO_ADMIN_PASSWORD} entrypoint_jwt_secret=${ENTRYPOINT_JWT_SECRET} entrypoint_cookie_secret=${ENTRYPOINT_COOKIE_SECRET} entrypoint_session_secret=${ENTRYPOINT_SESSION_SECRET}"
+#     - if [[ ! -z "$DEBUG" ]] ; then cat .k8s/generated/remove/remove.yml; fi
+
+# # dev
+# k8s-setup-dev:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-setup]
+#   stage: k8s-setup
+#   when: manual
+#   environment:
+#     name: development
+#     url: https://api-dev.responder.bjoernbartels.dev
+#   except:
+#     refs:
+#       - master
+#       - release
+#       - tags
+
+# k8s-deploy-dev:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-deploy]
+#   stage: k8s-deploy
+#   when: manual
+#   environment:
+#     name: development
+#     url: https://api-dev.responder.bjoernbartels.dev
+#   except:
+#     refs:
+#       - master
+#       - release
+#       - tags
+
+# k8s-undeploy-dev:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-undeploy]
+#   stage: k8s-deploy
+#   when: manual
+#   environment:
+#     name: development
+#     url: https://api-dev.responder.bjoernbartels.dev
+#   except:
+#     refs:
+#       - master
+#       - release
+#       - tags
+
+# k8s-cleanup-dev:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-cleanup]
+#   stage: k8s-setup
+#   when: manual
+#   environment:
+#     name: development
+#     url: https://api-dev.responder.bjoernbartels.dev
+#   except:
+#     refs:
+#       - master
+#       - release
+#       - tags
+
+# # staging
+# k8s-setup-staging:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-setup]
+#   stage: k8s-setup
+#   when: manual
+#   environment:
+#     name: staging
+#     url: https://api-test.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - master
+#       - release
+
+# k8s-deploy-staging:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-deploy]
+#   stage: k8s-deploy
+#   when: manual
+#   environment:
+#     name: staging
+#     url: https://api-test.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - master
+#       - release
+
+# k8s-undeploy-staging:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-undeploy]
+#   stage: k8s-deploy
+#   when: manual
+#   environment:
+#     name: staging
+#     url: https://app-test.my-application.net
+#   only:
+#     refs:
+#       - master
+#       - release
+
+# k8s-cleanup-staging:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-cleanup]
+#   stage: k8s-setup
+#   when: manual
+#   environment:
+#     name: staging
+#     url: https://api-test.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - master
+#       - release
+
+# # production
+# k8s-setup-prod:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-setup]
+#   stage: k8s-setup
+#   when: manual
+#   environment:
+#     name: production
+#     url: https://api.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - tags
+
+# k8s-deploy-prod:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-deploy]
+#   stage: k8s-deploy
+#   when: manual
+#   environment:
+#     name: production
+#     url: https://api.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - tags
+
+# k8s-undeploy-prod:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-undeploy]
+#   stage: k8s-deploy
+#   when: manual
+#   environment:
+#     name: production
+#     url: https://api.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - tags
+
+# k8s-cleanup-prod:
+#   <<: [*k8s-job, *pullpushcache, *project-variables, *k8s-cleanup]
+#   stage: k8s-setup
+#   when: manual
+#   environment:
+#     name: production
+#     url: https://api.responder.bjoernbartels.dev
+#   only:
+#     refs:
+#       - tags
+
