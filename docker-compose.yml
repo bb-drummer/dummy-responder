@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  dummy-responder:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+    restart: unless-stopped
+    
+  # Alternative: using pre-built image (when available)
+  # dummy-responder:
+  #   image: ghcr.io/your-org/dummy-responder:latest
+  #   ports:
+  #     - "8080:8080"

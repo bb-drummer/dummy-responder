@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dummy-responder
+  labels:
+    app: dummy-responder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dummy-responder
+  template:
+    metadata:
+      labels:
+        app: dummy-responder
+    spec:
+      containers:
+      - name: dummy-responder
+        image: dummy-responder:latest
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dummy-responder
+spec:
+  selector:
+    app: dummy-responder
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dummy-responder
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+  - host: responder.yourdomain.dev
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: dummy-responder
+            port:
+              number: 80
