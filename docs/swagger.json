@@ -1,6 +1,6 @@
 {
     "schemes": [
-        "http",
+        "https",
         "ws"
     ],
     "swagger": "2.0",

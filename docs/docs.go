@@ -832,7 +832,7 @@ var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
 	Host:             "api.responder.bjoernbartels.tech",
 	BasePath:         "/",
-	Schemes:          []string{"http", "ws"},
+	Schemes:          []string{"https", "ws"},
 	Title:            "Dummy Responder API",
 	Description:      "A configurable HTTP service for testing with WebSocket and SSE support",
 	InfoInstanceName: "swagger",

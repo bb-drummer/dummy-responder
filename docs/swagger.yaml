@@ -557,7 +557,7 @@ paths:
       tags:
       - WebSocket
 schemes:
-- http
+- https
 - ws
 swagger: "2.0"
 tags:
