@@ -19,7 +19,7 @@ fmt:
 # Local development
 build:
 	go mod tidy
-	go build -o dummy-responder main.go
+	go build -o dummy-responder ./cmd/dummy-responder
 
 run: build
 	./dummy-responder
@@ -50,13 +50,13 @@ server-dev:
 docs:
 	@echo "Generating Swagger documentation..."
 	@go install github.com/swaggo/swag/cmd/swag@latest
-	@swag init -g main.go -o ./docs
+	@swag init -g cmd/dummy-responder/main.go -o ./docs
 	@echo "Swagger docs generated at ./docs/"
 
 apidocs:
 	@echo "Generating Swagger documentation with Docker..."
 	rm -rf docs; mkdir -p docs
-	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./main.go -o ./docs
+	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./cmd/dummy-responder/main.go -o ./docs
 	@echo "Swagger docs generated at ./docs/"
 
 # Docker

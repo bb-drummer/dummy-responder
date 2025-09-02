@@ -199,6 +199,205 @@ definitions:
         example: 30s
         type: string
     type: object
+  types.Config:
+    properties:
+      contentType:
+        example: application/json
+        type: string
+      failureRate:
+        example: 0.1
+        type: number
+      message:
+        example: Hello World
+        type: string
+      responseCode:
+        example: 200
+        type: integer
+      responseTime:
+        example: 1s
+        type: string
+      sseInterval:
+        example: 3s
+        type: string
+      wsInterval:
+        example: 5s
+        type: string
+    type: object
+  types.DefaultSettings:
+    properties:
+      contentType:
+        example: text/plain
+        type: string
+      delay:
+        example: 0s
+        type: string
+      failureCode:
+        example: 500
+        type: integer
+      failureRate:
+        example: 0
+        type: number
+      message:
+        example: Hello, World!
+        type: string
+      responseCode:
+        example: 200
+        type: integer
+    type: object
+  types.HealthResponse:
+    properties:
+      service:
+        example: dummy-responder
+        type: string
+      status:
+        example: healthy
+        type: string
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+    type: object
+  types.LoggingSettings:
+    properties:
+      colorOutput:
+        example: true
+        type: boolean
+      format:
+        example: text
+        type: string
+      level:
+        example: INFO
+        type: string
+      requestLog:
+        example: true
+        type: boolean
+      timestamp:
+        example: true
+        type: boolean
+    type: object
+  types.Response:
+    properties:
+      config:
+        $ref: '#/definitions/types.Config'
+      message:
+        example: Hello World
+        type: string
+      requestInfo:
+        additionalProperties:
+          type: string
+        type: object
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+    type: object
+  types.SSEEvent:
+    properties:
+      counter:
+        example: 1
+        type: integer
+      message:
+        example: Hello SSE
+        type: string
+      service:
+        example: dummy-responder
+        type: string
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+      type:
+        example: sse
+        type: string
+    type: object
+  types.SSESettings:
+    properties:
+      enableEvents:
+        example: true
+        type: boolean
+      enabled:
+        example: true
+        type: boolean
+      eventDelay:
+        example: 3s
+        type: string
+      keepAlive:
+        example: 30s
+        type: string
+      maxClients:
+        example: 100
+        type: integer
+    type: object
+  types.ServerConfig:
+    properties:
+      defaults:
+        $ref: '#/definitions/types.DefaultSettings'
+      logging:
+        $ref: '#/definitions/types.LoggingSettings'
+      server:
+        $ref: '#/definitions/types.ServerSettings'
+      sse:
+        $ref: '#/definitions/types.SSESettings'
+      websocket:
+        $ref: '#/definitions/types.WebSocketSettings'
+    type: object
+  types.ServerSettings:
+    properties:
+      enableProfiling:
+        example: false
+        type: boolean
+      host:
+        example: localhost
+        type: string
+      maxConnections:
+        example: 1000
+        type: integer
+      port:
+        example: "8080"
+        type: string
+      readTimeout:
+        example: 30
+        type: integer
+      writeTimeout:
+        example: 30
+        type: integer
+    type: object
+  types.WebSocketMessage:
+    properties:
+      counter:
+        example: 1
+        type: integer
+      message:
+        example: Hello WebSocket
+        type: string
+      service:
+        example: dummy-responder
+        type: string
+      timestamp:
+        example: "2025-08-30T09:17:30Z"
+        type: string
+      type:
+        example: websocket
+        type: string
+    type: object
+  types.WebSocketSettings:
+    properties:
+      enableBroadcast:
+        example: true
+        type: boolean
+      enableEcho:
+        example: true
+        type: boolean
+      enabled:
+        example: true
+        type: boolean
+      maxClients:
+        example: 100
+        type: integer
+      messageDelay:
+        example: 5s
+        type: string
+      pingInterval:
+        example: 30s
+        type: string
+    type: object
 host: api.responder.bjoernbartels.tech
 info:
   contact:
