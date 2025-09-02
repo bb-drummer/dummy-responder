@@ -244,7 +244,7 @@ website-build:
       - .cert
 
 responder-test-e2e:
-  <<: [*build-env-job, *pullcache, *project-variables]
+  <<: [*k8s-job, *pullcache, *project-variables]
   stage: app-test
   #when: manual
   dependencies:
