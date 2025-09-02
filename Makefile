@@ -1,4 +1,4 @@
-.PHONY: build run docker test clean
+.PHONY: build run docker test clean docs
 
 default: update lint build
 

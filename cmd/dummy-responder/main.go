@@ -25,7 +25,6 @@ import (
 
 	httpSwagger "github.com/swaggo/http-swagger"
 
-	_ "gitlab.bjoernbartels.earth/devops/dummy-responder/docs"
 	"gitlab.bjoernbartels.earth/devops/dummy-responder/internal/config"
 	"gitlab.bjoernbartels.earth/devops/dummy-responder/internal/handlers"
 	"gitlab.bjoernbartels.earth/devops/dummy-responder/internal/sse"
