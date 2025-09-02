@@ -257,6 +257,9 @@ responder-test-e2e:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # E2E tests
+    - pwd
+    - ls -la
+    - ls -la ./examples/
     - make test-e2e
   artifacts:
     paths:
