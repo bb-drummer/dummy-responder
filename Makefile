@@ -89,14 +89,14 @@ test-realtime:
 	@echo "Testing WebSocket and SSE functionality..."
 	./dummy-responder &
 	@sleep 2
-	@./examples/test-realtime.sh
+	./examples/test-realtime.sh
 	@pkill dummy-responder
 
 test-scenarios:
 	@echo "Testing WebSocket and SSE functionality..."
 	./dummy-responder &
 	@sleep 2
-	@./examples/test-scenarios.sh
+	./examples/test-scenarios.sh
 	@pkill dummy-responder
 	@sleep 2
 
@@ -110,7 +110,7 @@ test-sse:
 
 test-config:
 	@echo "Testing configuration system..."
-	@./examples/test-configuration.sh
+	./examples/test-configuration.sh
 
 test-e2e:
 	@echo "Running End-to-End Tests..."
