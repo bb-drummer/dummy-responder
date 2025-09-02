@@ -23,7 +23,7 @@ export default {
       var _paq = window._paq = window._paq || [];
       /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
       _paq.push(['enableLinkTracking']);
-      _paq.push(["setCookieDomain", "*.bjoernbartels.earth"]);
+      _paq.push(["setCookieDomain", "*.bjoernbartels.tech"]);
       _paq.push(["setDomains", ["*.bjoernbartels.earth","*.bjoernbartels.tech","*.bjoernbartels.dev","*.bjoernbartels.name","*.bjoernbartels.net","*.björnbartels.de","*.björnbartels.name","*.dragon-projects.de","*.dragon-projects.net","*.xn--bjrnbartels-sfb.de","*.xn--bjrnbartels-sfb.name"]]);
       _paq.push(["enableCrossDomainLinking"]);
       _paq.push(["setDoNotTrack", true]);
