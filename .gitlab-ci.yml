@@ -150,7 +150,7 @@ responder:
     # lint
     - make lint
     # build
-    - make docs
+    - make ci-docs
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}

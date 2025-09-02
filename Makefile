@@ -47,7 +47,7 @@ server-dev:
 	DEBUG=1 gow -c run -ldflags "-X 'gitlab.bjoernbartels.earth/devops/dummy-responder/cli.GitCommit=dev'" main.go
 
 # API Documentation with Swagger
-old-docs:
+ci-docs:
 	@echo "Generating Swagger documentation..."
 	@go install github.com/swaggo/swag/cmd/swag@latest
 	@cd cmd/dummy-responder && swag init -g main.go -o ../../docs --parseDependency --parseInternal
