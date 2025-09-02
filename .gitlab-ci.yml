@@ -257,49 +257,38 @@ responder-test-e2e:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # E2E tests
-    - pwd
-    - ls -la $(pwd)/examples/
-
-    - echo "Testing configuration system..."
-    - ./examples/test-configuration.sh
-    
-    - echo "Starting dummy-responder in the background..."
-    - ./dummy-responder &
-    - sleep 2
-    - echo "Testing basic functionality..."
-    - curl -vvv -s "http://localhost:8080/health" | jq .
-    - echo "\nTesting random response code..."
-    - curl -vvv -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
-    - echo "\nTesting delay..."
-    - time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
-    - echo "Stopping dummy-responder..."
-    - pkill dummy-responder
-    - sleep 2
-
-    - echo "Testing WebSocket and SSE functionality..."
-    - ./dummy-responder &
-    - sleep 2
-    - pwd
-    - ls -la $(pwd)/examples/
-    - ./examples/test-realtime.sh
-    - pkill dummy-responder
-
-    - echo "Testing WebSocket and SSE functionality..."
-    - ./dummy-responder &
-    - sleep 2
-    - pwd
-    - ls -la ./examples/
-    - ./examples/test-scenarios.sh
-    - pkill dummy-responder
-    - sleep 2
-
-    - echo "Testing SSE (Server-Sent Events) for 5 seconds..."
-    - ./dummy-responder &
-    - sleep 2
-    - timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
-    - pkill dummy-responder
-    - sleep 2
-    #- make test-e2e
+    # - echo "Testing configuration system..."
+    # - ./examples/test-configuration.sh
+    # - echo "Starting dummy-responder in the background..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - echo "Testing basic functionality..."
+    # - curl -vvv -s "http://localhost:8080/health" | jq .
+    # - echo "\nTesting random response code..."
+    # - curl -vvv -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
+    # - echo "\nTesting delay..."
+    # - time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
+    # - echo "Stopping dummy-responder..."
+    # - pkill dummy-responder
+    # - sleep 2
+    # - echo "Testing WebSocket and SSE functionality..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - ./examples/test-realtime.sh
+    # - pkill dummy-responder
+    # - echo "Testing WebSocket and SSE functionality..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - ./examples/test-scenarios.sh
+    # - pkill dummy-responder
+    # - sleep 2
+    # - echo "Testing SSE (Server-Sent Events) for 5 seconds..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
+    # - pkill dummy-responder
+    # - sleep 2
+    - make test-e2e
   artifacts:
     paths:
       - dummy-responder
