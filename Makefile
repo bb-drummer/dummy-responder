@@ -114,11 +114,11 @@ test-config:
 
 test-e2e:
 	@echo "Running End-to-End Tests..."
+	@$(MAKE) test-config
 	@$(MAKE) test-basic
 	@$(MAKE) test-realtime
 	@$(MAKE) test-scenarios
 	@$(MAKE) test-sse
-	@$(MAKE) test-config
 	@echo "All tests completed!"
 
 test:
