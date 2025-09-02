@@ -152,7 +152,7 @@ responder-lint:
 
 responder-test:
   <<: [*build-env-job, *pullcache, *project-variables]
-  stage: build-app
+  stage: build-test
   #when: manual
   dependencies:
     - init
@@ -168,10 +168,11 @@ responder-test:
 
 responder:
   <<: [*build-env-job, *pullcache, *project-variables]
-  stage: build-test
+  stage: build-app
   #when: manual
   dependencies:
-    - build-test
+    - responder-lint
+    - responder-test
   cache: {}
   variables:
     BUILD_INFO_FILE: ./build.txt
@@ -210,7 +211,7 @@ website:
   stage: build-app
   #when: manual
   dependencies:
-    - build-test
+    - init
   cache: {}
   variables:
     BUILD_INFO_FILE: ./dist/build.txt
@@ -267,7 +268,7 @@ docker-release:
     - release
     - tags
   dependencies:
-    - responder
+    - responder-test-e2e
     - website
   script:
     # build docker image and tag with version
@@ -293,7 +294,7 @@ docker-manual:
   only:
     - master
   dependencies:
-    - responder
+    - responder-test-e2e
     - website
   script:
     # build docker image and tag with version
@@ -316,7 +317,7 @@ docker-dev:
     - release
     - tags
   dependencies:
-    - responder
+    - responder-test-e2e
     - website
   script:
     # build docker feature image
