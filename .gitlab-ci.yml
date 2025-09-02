@@ -261,7 +261,12 @@ responder-test-e2e:
     - export DUMMY_PID=$!
     - make test-e2e
   after_script:
-    - kill ${DUMMY_PID}
+    - kill -9 ${DUMMY_PID}
+  artifacts:
+    paths:
+      - dummy-responder
+      - ${BUILD_TARGET}
+      - .cert
 
 docker-release:
   <<: [*dind-job, *pullcache, *project-variables]
