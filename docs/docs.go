@@ -80,25 +80,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -158,25 +158,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -236,25 +236,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -314,25 +314,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -352,7 +352,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Current configuration",
                         "schema": {
-                            "$ref": "#/definitions/main.ServerConfig"
+                            "$ref": "#/definitions/types.ServerConfig"
                         }
                     }
                 }
@@ -391,7 +391,7 @@ const docTemplate = `{
                     "200": {
                         "description": "SSE stream established",
                         "schema": {
-                            "$ref": "#/definitions/main.SSEEvent"
+                            "$ref": "#/definitions/types.SSEEvent"
                         }
                     }
                 }
@@ -414,7 +414,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/main.HealthResponse"
+                            "$ref": "#/definitions/types.HealthResponse"
                         }
                     }
                 }
@@ -453,7 +453,7 @@ const docTemplate = `{
                     "200": {
                         "description": "SSE stream established",
                         "schema": {
-                            "$ref": "#/definitions/main.SSEEvent"
+                            "$ref": "#/definitions/types.SSEEvent"
                         }
                     }
                 }
@@ -515,7 +515,7 @@ const docTemplate = `{
                     "101": {
                         "description": "WebSocket connection established",
                         "schema": {
-                            "$ref": "#/definitions/main.WebSocketMessage"
+                            "$ref": "#/definitions/types.WebSocketMessage"
                         }
                     }
                 }
@@ -523,285 +523,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "main.Config": {
-            "type": "object",
-            "properties": {
-                "contentType": {
-                    "type": "string",
-                    "example": "application/json"
-                },
-                "failureRate": {
-                    "type": "number",
-                    "example": 0.1
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Hello World"
-                },
-                "responseCode": {
-                    "type": "integer",
-                    "example": 200
-                },
-                "responseTime": {
-                    "type": "string",
-                    "example": "1s"
-                },
-                "sseInterval": {
-                    "type": "string",
-                    "example": "3s"
-                },
-                "wsInterval": {
-                    "type": "string",
-                    "example": "5s"
-                }
-            }
-        },
-        "main.DefaultSettings": {
-            "type": "object",
-            "properties": {
-                "contentType": {
-                    "type": "string",
-                    "example": "text/plain"
-                },
-                "delay": {
-                    "type": "string",
-                    "example": "0s"
-                },
-                "failureCode": {
-                    "type": "integer",
-                    "example": 500
-                },
-                "failureRate": {
-                    "type": "number",
-                    "example": 0
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Hello, World!"
-                },
-                "responseCode": {
-                    "type": "integer",
-                    "example": 200
-                }
-            }
-        },
-        "main.HealthResponse": {
-            "type": "object",
-            "properties": {
-                "service": {
-                    "type": "string",
-                    "example": "dummy-responder"
-                },
-                "status": {
-                    "type": "string",
-                    "example": "healthy"
-                },
-                "timestamp": {
-                    "type": "string",
-                    "example": "2025-08-30T09:17:30Z"
-                }
-            }
-        },
-        "main.LoggingSettings": {
-            "type": "object",
-            "properties": {
-                "colorOutput": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "format": {
-                    "type": "string",
-                    "example": "text"
-                },
-                "level": {
-                    "type": "string",
-                    "example": "INFO"
-                },
-                "requestLog": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "timestamp": {
-                    "type": "boolean",
-                    "example": true
-                }
-            }
-        },
-        "main.Response": {
-            "type": "object",
-            "properties": {
-                "config": {
-                    "$ref": "#/definitions/main.Config"
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Hello World"
-                },
-                "requestInfo": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "timestamp": {
-                    "type": "string",
-                    "example": "2025-08-30T09:17:30Z"
-                }
-            }
-        },
-        "main.SSEEvent": {
-            "type": "object",
-            "properties": {
-                "counter": {
-                    "type": "integer",
-                    "example": 1
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Hello SSE"
-                },
-                "service": {
-                    "type": "string",
-                    "example": "dummy-responder"
-                },
-                "timestamp": {
-                    "type": "string",
-                    "example": "2025-08-30T09:17:30Z"
-                },
-                "type": {
-                    "type": "string",
-                    "example": "sse"
-                }
-            }
-        },
-        "main.SSESettings": {
-            "type": "object",
-            "properties": {
-                "enableEvents": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "enabled": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "eventDelay": {
-                    "type": "string",
-                    "example": "3s"
-                },
-                "keepAlive": {
-                    "type": "string",
-                    "example": "30s"
-                },
-                "maxClients": {
-                    "type": "integer",
-                    "example": 100
-                }
-            }
-        },
-        "main.ServerConfig": {
-            "type": "object",
-            "properties": {
-                "defaults": {
-                    "$ref": "#/definitions/main.DefaultSettings"
-                },
-                "logging": {
-                    "$ref": "#/definitions/main.LoggingSettings"
-                },
-                "server": {
-                    "$ref": "#/definitions/main.ServerSettings"
-                },
-                "sse": {
-                    "$ref": "#/definitions/main.SSESettings"
-                },
-                "websocket": {
-                    "$ref": "#/definitions/main.WebSocketSettings"
-                }
-            }
-        },
-        "main.ServerSettings": {
-            "type": "object",
-            "properties": {
-                "enableProfiling": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "host": {
-                    "type": "string",
-                    "example": "localhost"
-                },
-                "maxConnections": {
-                    "type": "integer",
-                    "example": 1000
-                },
-                "port": {
-                    "type": "string",
-                    "example": "8080"
-                },
-                "readTimeout": {
-                    "type": "integer",
-                    "example": 30
-                },
-                "writeTimeout": {
-                    "type": "integer",
-                    "example": 30
-                }
-            }
-        },
-        "main.WebSocketMessage": {
-            "type": "object",
-            "properties": {
-                "counter": {
-                    "type": "integer",
-                    "example": 1
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Hello WebSocket"
-                },
-                "service": {
-                    "type": "string",
-                    "example": "dummy-responder"
-                },
-                "timestamp": {
-                    "type": "string",
-                    "example": "2025-08-30T09:17:30Z"
-                },
-                "type": {
-                    "type": "string",
-                    "example": "websocket"
-                }
-            }
-        },
-        "main.WebSocketSettings": {
-            "type": "object",
-            "properties": {
-                "enableBroadcast": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "enableEcho": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "enabled": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "maxClients": {
-                    "type": "integer",
-                    "example": 100
-                },
-                "messageDelay": {
-                    "type": "string",
-                    "example": "5s"
-                },
-                "pingInterval": {
-                    "type": "string",
-                    "example": "30s"
-                }
-            }
-        },
         "types.Config": {
             "type": "object",
             "properties": {

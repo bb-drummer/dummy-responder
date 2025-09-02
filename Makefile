@@ -47,13 +47,13 @@ server-dev:
 	DEBUG=1 gow -c run -ldflags "-X 'gitlab.bjoernbartels.earth/devops/dummy-responder/cli.GitCommit=dev'" main.go
 
 # API Documentation with Swagger
-docs:
+old-docs:
 	@echo "Generating Swagger documentation..."
 	@go install github.com/swaggo/swag/cmd/swag@latest
-	@swag init -g cmd/dummy-responder/main.go -o ./docs
+	@cd cmd/dummy-responder && swag init -g main.go -o ../../docs --parseDependency --parseInternal
 	@echo "Swagger docs generated at ./docs/"
 
-apidocs:
+docs:
 	@echo "Generating Swagger documentation with Docker..."
 	rm -rf docs; mkdir -p docs
 	@docker run --rm -v $(shell pwd):/code ghcr.io/swaggo/swag:v1.16.6 init -g ./cmd/dummy-responder/main.go -o ./docs
