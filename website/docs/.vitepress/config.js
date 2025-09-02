@@ -10,7 +10,7 @@ export default withMermaid({
     head: [['link', { rel: 'icon', href: '/favicon.ico' }]],
     lastUpdated: true,
     editLink: {
-      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/edit/main/website/docs/:path',
+      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/edit/master/website/docs/:path',
       text: 'Edit this page on GitLab'
     },
     search: {

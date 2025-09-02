@@ -50,13 +50,13 @@ git clone https://gitlab.bjoernbartels.earth/devops/dummy-responder.git
 cd dummy-responder
 
 # Run with default port
-go run main.go
+go run ./cmd/dummy-responder
 
 # Run with custom port
-go run main.go -port 8090
+go run ./cmd/dummy-responder -port 8090
 
 # Run with environment variable
-PORT=3000 go run main.go
+PORT=3000 go run ./cmd/dummy-responder
 ```
 
 ### Configuration Options
