@@ -252,14 +252,15 @@ responder-test-e2e:
   cache: {}
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh docker curl
+    - apk add --update --no-cache alpine-sdk git openssh docker curl jq
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # E2E tests
     - ./dummy-responder &
-    - DUMMY_PID=$!
+    - export DUMMY_PID=$!
     - make test-e2e
+  after_script:
     - kill ${DUMMY_PID}
 
 docker-release:
