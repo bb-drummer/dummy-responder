@@ -258,10 +258,10 @@ responder-test-e2e:
   script:
     # E2E tests
     - pwd
-    - ls -la ./examples/
+    - ls -la $(pwd)/examples/
 
     - echo "Testing configuration system..."
-    - ./examples/test-configuration.sh
+    - $(pwd)/examples/test-configuration.sh
     
     - echo "Starting dummy-responder in the background..."
     - ./dummy-responder &
@@ -280,8 +280,8 @@ responder-test-e2e:
     - ./dummy-responder &
     - sleep 2
     - pwd
-    - ls -la ./examples/
-    - ./examples/test-realtime.sh
+    - ls -la $(pwd)/examples/
+    - $(pwd)/examples/test-realtime.sh
     - pkill dummy-responder
 
     - echo "Testing WebSocket and SSE functionality..."
@@ -289,7 +289,7 @@ responder-test-e2e:
     - sleep 2
     - pwd
     - ls -la ./examples/
-    - ./examples/test-scenarios.sh
+    - $(pwd)/examples/test-scenarios.sh
     - pkill dummy-responder
     - sleep 2
 
