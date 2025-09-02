@@ -1,5 +1,6 @@
 # Binary
 dummy-responder
+!cmd/dummy-responder
 
 # Go
 *.log

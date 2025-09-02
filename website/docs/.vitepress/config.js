@@ -10,7 +10,7 @@ export default withMermaid({
     head: [['link', { rel: 'icon', href: '/favicon.ico' }]],
     lastUpdated: true,
     editLink: {
-      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/edit/main/website/docs/:path',
+      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/edit/master/website/docs/:path',
       text: 'Edit this page on GitLab'
     },
     search: {
@@ -58,9 +58,9 @@ export default withMermaid({
         text: 'External Links',
         collapsed: true,
         items: [
-          { text: 'GitHub Repository', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' },
+          { text: 'Repository', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' },
           { text: 'Docker Hub', link: 'https://hub.docker.com/r/bbdrummer/dummy-responder' },
-          { text: 'Issues & Support', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues' }
+          { text: 'Issues & Support', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/issues' }
         ]
       },
       {
