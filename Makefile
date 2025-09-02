@@ -71,12 +71,16 @@ docker-compose:
 
 # Testing
 test-basic:
+	@echo "Starting dummy-responder in the background..."
+	./dummy-responder &
 	@echo "Testing basic functionality..."
-	@curl -s "http://localhost:8080/health" | jq .
+	@curl -vvv -s "http://localhost:8080/health" | jq .
 	@echo "\nTesting random response code..."
-	@curl -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
+	@curl -vvv -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
 	@echo "\nTesting delay..."
-	@time curl -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
+	@time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
+	@echo "Stopping dummy-responder..."
+	@pkill dummy-responder
 
 # Testing targets
 test-realtime:

@@ -257,11 +257,14 @@ responder-test-e2e:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # E2E tests
-    - ./dummy-responder &
-    - export DUMMY_PID=$!
+    - pwd
+    - ls -la
+    #- ./dummy-responder &
+    #- export DUMMY_PID=$!
     - make test-e2e
   after_script:
-    - kill -9 ${DUMMY_PID}
+    - echo "end responder process..."
+    - pkill dummy-responder
   artifacts:
     paths:
       - dummy-responder
