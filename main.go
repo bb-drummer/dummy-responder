@@ -37,6 +37,10 @@ const (
 	DefaultWSInterval   = 5 * time.Second
 	DefaultSSEInterval  = 3 * time.Second
 	DefaultConfigFile   = "config.yml"
+
+	// Random delay constraints
+	MinRandomDelayMs = 50
+	MaxRandomDelayMs = 2000
 )
 
 // ServerConfig represents the overall server configuration
@@ -197,12 +201,12 @@ func loadConfigFromFile(filename string) (*ServerConfig, error) {
 	// Read file
 	data, err := os.ReadFile(filename)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read config file %s: %v", filename, err)
+		return nil, fmt.Errorf("failed to read config file %s: %w", filename, err)
 	}
 
 	// Parse YAML
 	if err := yaml.Unmarshal(data, config); err != nil {
-		return nil, fmt.Errorf("failed to parse config file %s: %v", filename, err)
+		return nil, fmt.Errorf("failed to parse config file %s: %w", filename, err)
 	}
 
 	log.Printf("✅ Configuration loaded from %s", filename)
@@ -260,7 +264,7 @@ func generateExampleConfig(filename string) error {
 
 	data, err := yaml.Marshal(config)
 	if err != nil {
-		return fmt.Errorf("failed to marshal config: %v", err)
+		return fmt.Errorf("failed to marshal config: %w", err)
 	}
 
 	header := `# Dummy Responder Configuration File
@@ -272,7 +276,7 @@ func generateExampleConfig(filename string) error {
 	fullContent := header + string(data)
 
 	if err := os.WriteFile(filename, []byte(fullContent), 0644); err != nil {
-		return fmt.Errorf("failed to write config file: %v", err)
+		return fmt.Errorf("failed to write config file: %w", err)
 	}
 
 	return nil
@@ -306,6 +310,18 @@ func generateExampleConfig(filename string) error {
 // @tag.name			Testing
 // @tag.description	Interactive testing pages
 func main() {
+	config, shouldExit := parseCommandLineAndConfig()
+	if shouldExit {
+		return
+	}
+
+	setupRoutes(config)
+	printStartupInfo(config)
+	startServer(config)
+}
+
+// parseCommandLineAndConfig handles CLI parsing and configuration loading
+func parseCommandLineAndConfig() (*ServerConfig, bool) {
 	// Define CLI flags
 	var (
 		port       = flag.String("port", "", "Port to listen on (overrides config file and environment)")
@@ -315,7 +331,39 @@ func main() {
 	)
 
 	// Custom usage message
-	flag.Usage = func() {
+	flag.Usage = createUsageFunc()
+
+	// Parse command line flags
+	flag.Parse()
+
+	// Show help if requested
+	if *help {
+		flag.Usage()
+		return nil, true
+	}
+
+	// Generate config file if requested
+	if *genConfig {
+		if err := generateExampleConfig(*configFile); err != nil {
+			log.Fatalf("❌ Failed to generate config file: %v", err)
+		}
+		fmt.Printf("✅ Example configuration file generated: %s\n", *configFile)
+		fmt.Printf("💡 Edit the file and restart the service to use the new configuration\n")
+		return nil, true
+	}
+
+	// Load and validate configuration
+	config, err := loadAndValidateConfig(*configFile, port)
+	if err != nil {
+		log.Fatalf("❌ Configuration error: %v", err)
+	}
+
+	return config, false
+}
+
+// createUsageFunc returns the custom usage function for CLI help
+func createUsageFunc() func() {
+	return func() {
 		fmt.Fprintf(os.Stderr, "Dummy Responder - Configurable Mock Service\n\n")
 		fmt.Fprintf(os.Stderr, "Usage: %s [OPTIONS]\n\n", os.Args[0])
 		fmt.Fprintf(os.Stderr, "Options:\n")
@@ -345,30 +393,13 @@ func main() {
 		fmt.Fprintf(os.Stderr, "  GET  /test            Interactive test page\n")
 		fmt.Fprintf(os.Stderr, "  GET  /swagger/        API documentation\n")
 	}
+}
 
-	// Parse command line flags
-	flag.Parse()
-
-	// Show help if requested
-	if *help {
-		flag.Usage()
-		os.Exit(0)
-	}
-
-	// Generate config file if requested
-	if *genConfig {
-		if err := generateExampleConfig(*configFile); err != nil {
-			log.Fatalf("❌ Failed to generate config file: %v", err)
-		}
-		fmt.Printf("✅ Example configuration file generated: %s\n", *configFile)
-		fmt.Printf("💡 Edit the file and restart the service to use the new configuration\n")
-		os.Exit(0)
-	}
-
-	// Load configuration
-	config, err := loadConfigFromFile(*configFile)
+// loadAndValidateConfig loads configuration from file and applies overrides
+func loadAndValidateConfig(configFile string, port *string) (*ServerConfig, error) {
+	config, err := loadConfigFromFile(configFile)
 	if err != nil {
-		log.Fatalf("❌ Failed to load configuration: %v", err)
+		return nil, fmt.Errorf("failed to load configuration: %w", err)
 	}
 
 	// Apply overrides in priority order
@@ -377,19 +408,14 @@ func main() {
 
 	// Validate configuration
 	if err := validateConfig(config); err != nil {
-		log.Fatalf("❌ Invalid configuration: %v", err)
+		return nil, fmt.Errorf("invalid configuration: %w", err)
 	}
 
-	// Print configuration info
-	fmt.Printf("🤖 Dummy Responder starting with configuration:\n")
-	fmt.Printf("   📡 Server: %s:%s\n", config.Server.Host, config.Server.Port)
-	fmt.Printf("   📝 Log level: %s\n", config.Logging.Level)
-	fmt.Printf("   🔗 Max connections: %d\n", config.Server.MaxConnections)
-	if *configFile != DefaultConfigFile || fileExists(*configFile) {
-		fmt.Printf("   📄 Config file: %s\n", *configFile)
-	}
+	return config, nil
+}
 
-	// Setup routes
+// setupRoutes configures all HTTP routes
+func setupRoutes(config *ServerConfig) {
 	http.HandleFunc("/", handleRequest)
 	http.HandleFunc("/health", handleHealth)
 	http.HandleFunc("/config", func(w http.ResponseWriter, r *http.Request) {
@@ -402,8 +428,15 @@ func main() {
 
 	// Swagger UI
 	http.HandleFunc("/swagger/", httpSwagger.WrapHandler)
+}
 
-	// Print startup information
+// printStartupInfo displays configuration and endpoint information
+func printStartupInfo(config *ServerConfig) {
+	fmt.Printf("🤖 Dummy Responder starting with configuration:\n")
+	fmt.Printf("   📡 Server: %s:%s\n", config.Server.Host, config.Server.Port)
+	fmt.Printf("   📝 Log level: %s\n", config.Logging.Level)
+	fmt.Printf("   🔗 Max connections: %d\n", config.Server.MaxConnections)
+
 	fmt.Printf("📖 Usage: http://localhost:%s/?responseCode=200&failureRate=0.1&responseTime=500ms\n", config.Server.Port)
 	fmt.Printf("🔗 Example: http://localhost:%s/?responseCode=random&failureRate=0.2&responseTime=random\n", config.Server.Port)
 	fmt.Printf("🌐 WebSocket: ws://localhost:%s/ws?wsInterval=2s&message=Hello\n", config.Server.Port)
@@ -411,8 +444,10 @@ func main() {
 	fmt.Printf("🧪 Test Page: http://localhost:%s/test\n", config.Server.Port)
 	fmt.Printf("📚 API Docs: http://localhost:%s/swagger/\n", config.Server.Port)
 	fmt.Printf("⚙️  Config: http://localhost:%s/config\n", config.Server.Port)
+}
 
-	// Start server
+// startServer starts the HTTP server with the given configuration
+func startServer(config *ServerConfig) {
 	serverAddr := ":" + config.Server.Port
 	log.Printf("🚀 Starting server on %s", serverAddr)
 	log.Fatal(http.ListenAndServe(serverAddr, nil))
@@ -483,25 +518,19 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 	// Apply response delay
 	applyDelay(config.ResponseTime)
 
-	// Apply failure rate
+	// Apply failure rate simulation
 	if shouldFail(config.FailureRate) {
 		config.ResponseCode = getRandomErrorCode()
 	}
 
-	// Set response code
-	responseCode := config.ResponseCode
-	if responseCode == 0 {
-		responseCode = 200 // default
-	}
+	// Build and send response
+	response := buildResponse(r, config)
+	sendResponse(w, response, config)
+}
 
-	// Determine content type
-	contentType := config.ContentType
-	if contentType == "" {
-		contentType = ContentTypeJSON
-	}
-
-	// Build response
-	response := Response{
+// buildResponse creates the standard response structure
+func buildResponse(r *http.Request, config Config) Response {
+	return Response{
 		Message: config.Message,
 		RequestInfo: map[string]string{
 			"method":        r.Method,
@@ -517,11 +546,22 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 		Timestamp: time.Now(),
 		Config:    config,
 	}
+}
 
-	// CORS
-	applyCORS(w)
+// sendResponse sends the HTTP response based on configuration
+func sendResponse(w http.ResponseWriter, response Response, config Config) {
+	responseCode := config.ResponseCode
+	if responseCode == 0 {
+		responseCode = DefaultResponseCode
+	}
+
+	contentType := config.ContentType
+	if contentType == "" {
+		contentType = ContentTypeJSON
+	}
 
 	// Set headers
+	applyCORS(w)
 	w.Header().Set(HeaderContentType, contentType)
 	w.Header().Set("X-Dummy-Responder", "true")
 	w.WriteHeader(responseCode)
@@ -533,22 +573,28 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 	case ContentTypePlain:
 		fmt.Fprintf(w, "Dummy Response: %s (Code: %d)", response.Message, responseCode)
 	case ContentTypeHTML:
-		fmt.Fprintf(w, `
-			<html>
-				<body>
-					<h1>🤖 Dummy Responder</h1>
-					<p><strong>Message:</strong> %s</p>
-					<p><strong>Response Code:</strong> %d</p>
-					<p><strong>Timestamp:</strong> %s</p>
-					<pre>%s</pre>
-				</body>
-			</html>
-		`, response.Message, responseCode, response.Timestamp.Format(time.RFC3339), prettyJSON(response))
+		sendHTMLResponse(w, response, responseCode)
 	default:
 		json.NewEncoder(w).Encode(response)
 	}
 }
 
+// sendHTMLResponse sends an HTML formatted response
+func sendHTMLResponse(w http.ResponseWriter, response Response, responseCode int) {
+	fmt.Fprintf(w, `
+		<html>
+			<body>
+				<h1>🤖 Dummy Responder</h1>
+				<p><strong>Message:</strong> %s</p>
+				<p><strong>Response Code:</strong> %d</p>
+				<p><strong>Timestamp:</strong> %s</p>
+				<pre>%s</pre>
+			</body>
+		</html>
+	`, response.Message, responseCode, response.Timestamp.Format(time.RFC3339), prettyJSON(response))
+}
+
+// parseConfig extracts configuration from HTTP request query parameters
 func parseConfig(r *http.Request) Config {
 	query := r.URL.Query()
 
@@ -564,11 +610,7 @@ func parseConfig(r *http.Request) Config {
 
 	// Parse response code
 	if code := query.Get("responseCode"); code != "" {
-		if code == "random" {
-			config.ResponseCode = getRandomResponseCode()
-		} else if parsed, err := strconv.Atoi(code); err == nil {
-			config.ResponseCode = parsed
-		}
+		config.ResponseCode = parseResponseCode(code)
 	}
 
 	// Parse failure rate
@@ -579,8 +621,8 @@ func parseConfig(r *http.Request) Config {
 	}
 
 	// Parse response time
-	if time := query.Get("responseTime"); time != "" {
-		config.ResponseTime = time
+	if responseTime := query.Get("responseTime"); responseTime != "" {
+		config.ResponseTime = responseTime
 	}
 
 	// Parse custom message
@@ -606,10 +648,25 @@ func parseConfig(r *http.Request) Config {
 	return config
 }
 
+// parseResponseCode parses response code from string, handling "random" case
+func parseResponseCode(code string) int {
+	if code == "random" {
+		return getRandomResponseCode()
+	}
+
+	if parsed, err := strconv.Atoi(code); err == nil {
+		return parsed
+	}
+
+	return DefaultResponseCode
+}
+
+// applyDelay applies the configured response delay
 func applyDelay(responseTime string) {
 	if responseTime == "random" {
-		// Random delay between 50ms and 2s
-		delay := time.Duration(rand.Intn(1950)+50) * time.Millisecond
+		// Random delay between MinRandomDelayMs and MaxRandomDelayMs
+		delayRange := MaxRandomDelayMs - MinRandomDelayMs
+		delay := time.Duration(rand.Intn(delayRange)+MinRandomDelayMs) * time.Millisecond
 		time.Sleep(delay)
 		return
 	}
@@ -619,27 +676,31 @@ func applyDelay(responseTime string) {
 	}
 }
 
+// applyCORS sets Cross-Origin Resource Sharing headers
 func applyCORS(w http.ResponseWriter) {
-	// CORS
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 }
 
+// shouldFail determines if a request should fail based on failure rate
 func shouldFail(failureRate float64) bool {
 	return rand.Float64() < failureRate
 }
 
+// getRandomResponseCode returns a random HTTP status code
 func getRandomResponseCode() int {
 	codes := []int{200, 201, 202, 204, 301, 302, 400, 401, 403, 404, 500, 502, 503}
 	return codes[rand.Intn(len(codes))]
 }
 
+// getRandomErrorCode returns a random error HTTP status code
 func getRandomErrorCode() int {
 	errorCodes := []int{400, 401, 403, 404, 429, 500, 502, 503, 504}
 	return errorCodes[rand.Intn(len(errorCodes))]
 }
 
+// prettyJSON formats a value as indented JSON
 func prettyJSON(v interface{}) string {
 	b, _ := json.MarshalIndent(v, "", "  ")
 	return string(b)
@@ -688,41 +749,53 @@ func getClientIP(r *http.Request) string {
 //	@Router			/ws [get]
 func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	config := parseConfig(r)
+	interval := parseWebSocketInterval(config.WSInterval)
 
-	// Parse WebSocket interval
-	interval := DefaultWSInterval
-	if config.WSInterval != "" {
-		if parsed, err := time.ParseDuration(config.WSInterval); err == nil {
-			interval = parsed
-		}
+	websocket.Handler(func(ws *websocket.Conn) {
+		handleWebSocketConnection(ws, config, interval)
+	}).ServeHTTP(w, r)
+}
+
+// parseWebSocketInterval parses the WebSocket interval from configuration
+func parseWebSocketInterval(wsInterval string) time.Duration {
+	if wsInterval == "" {
+		return DefaultWSInterval
 	}
 
-	// WebSocket handler
-	websocket.Handler(func(ws *websocket.Conn) {
-		defer ws.Close()
+	if parsed, err := time.ParseDuration(wsInterval); err == nil {
+		return parsed
+	}
 
-		counter := 0
-		for {
-			counter++
+	return DefaultWSInterval
+}
 
-			// Create WebSocket message
-			message := map[string]interface{}{
-				"message":   config.Message,
-				"counter":   counter,
-				"timestamp": time.Now().Format(time.RFC3339),
-				"service":   ServiceName,
-				"type":      "websocket",
-			}
+// handleWebSocketConnection manages a single WebSocket connection
+func handleWebSocketConnection(ws *websocket.Conn, config Config, interval time.Duration) {
+	defer ws.Close()
 
-			// Send JSON message
-			if err := websocket.JSON.Send(ws, message); err != nil {
-				log.Printf("WebSocket send error: %v", err)
-				return
-			}
+	counter := 0
+	for {
+		counter++
 
-			time.Sleep(interval)
+		message := createWebSocketMessage(config, counter)
+		if err := websocket.JSON.Send(ws, message); err != nil {
+			log.Printf("WebSocket send error: %v", err)
+			return
 		}
-	}).ServeHTTP(w, r)
+
+		time.Sleep(interval)
+	}
+}
+
+// createWebSocketMessage creates a WebSocket message structure
+func createWebSocketMessage(config Config, counter int) map[string]interface{} {
+	return map[string]interface{}{
+		"message":   config.Message,
+		"counter":   counter,
+		"timestamp": time.Now().Format(time.RFC3339),
+		"service":   ServiceName,
+		"type":      "websocket",
+	}
 }
 
 // handleSSE godoc
@@ -739,31 +812,46 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 //	@Router			/events [get]
 func handleSSE(w http.ResponseWriter, r *http.Request) {
 	config := parseConfig(r)
+	interval := parseSSEInterval(config.SSEInterval)
 
-	// Parse SSE interval
-	interval := DefaultSSEInterval
-	if config.SSEInterval != "" {
-		if parsed, err := time.ParseDuration(config.SSEInterval); err == nil {
-			interval = parsed
-		}
+	if !setupSSEHeaders(w) {
+		return
 	}
 
-	// Set SSE headers
-	w.Header().Set(HeaderContentType, ContentTypeSSE)
-	w.Header().Set(HeaderCacheControl, "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	applyCORS(w)
-
-	// Get the flusher
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
 		return
 	}
 
-	// Create a channel to handle client disconnection
-	ctx := r.Context()
+	streamSSEEvents(w, r, flusher, config, interval)
+}
 
+// parseSSEInterval parses the SSE interval from configuration
+func parseSSEInterval(sseInterval string) time.Duration {
+	if sseInterval == "" {
+		return DefaultSSEInterval
+	}
+
+	if parsed, err := time.ParseDuration(sseInterval); err == nil {
+		return parsed
+	}
+
+	return DefaultSSEInterval
+}
+
+// setupSSEHeaders configures the necessary headers for SSE
+func setupSSEHeaders(w http.ResponseWriter) bool {
+	w.Header().Set(HeaderContentType, ContentTypeSSE)
+	w.Header().Set(HeaderCacheControl, "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	applyCORS(w)
+	return true
+}
+
+// streamSSEEvents handles the SSE event streaming loop
+func streamSSEEvents(w http.ResponseWriter, r *http.Request, flusher http.Flusher, config Config, interval time.Duration) {
+	ctx := r.Context()
 	counter := 0
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -776,29 +864,32 @@ func handleSSE(w http.ResponseWriter, r *http.Request) {
 		case <-ticker.C:
 			counter++
 
-			// Create SSE event data
-			eventData := map[string]interface{}{
-				"message":   config.Message,
-				"counter":   counter,
-				"timestamp": time.Now().Format(time.RFC3339),
-				"service":   ServiceName,
-				"type":      "sse",
-			}
-
-			jsonData, _ := json.Marshal(eventData)
-
-			// Send SSE event
-			fmt.Fprintf(w, "id: %d\n", counter)
-			fmt.Fprintf(w, "event: message\n")
-			fmt.Fprintf(w, "data: %s\n\n", jsonData)
-
-			flusher.Flush()
+			eventData := createSSEEventData(config, counter)
+			sendSSEEvent(w, flusher, eventData, counter)
 		}
 	}
 }
 
-func init() {
-	// rand.Seed is deprecated in Go 1.20+, no need to seed anymore
+// createSSEEventData creates the data structure for SSE events
+func createSSEEventData(config Config, counter int) map[string]interface{} {
+	return map[string]interface{}{
+		"message":   config.Message,
+		"counter":   counter,
+		"timestamp": time.Now().Format(time.RFC3339),
+		"service":   ServiceName,
+		"type":      "sse",
+	}
+}
+
+// sendSSEEvent sends a single SSE event
+func sendSSEEvent(w http.ResponseWriter, flusher http.Flusher, eventData map[string]interface{}, counter int) {
+	jsonData, _ := json.Marshal(eventData)
+
+	fmt.Fprintf(w, "id: %d\n", counter)
+	fmt.Fprintf(w, "event: message\n")
+	fmt.Fprintf(w, "data: %s\n\n", jsonData)
+
+	flusher.Flush()
 }
 
 // handleTestPage godoc
