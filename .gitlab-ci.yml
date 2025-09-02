@@ -1,7 +1,9 @@
 stages:
   - build-init
+  - build-test
   - build-app
-  - build-image
+  - app-test
+  - app-image
   - deploy-service
   - deploy-website
 
@@ -132,25 +134,56 @@ init:
       - docs
       - ${BUILD_LABEL_TMPFILE}
 
-responder:
+responder-lint:
+  <<: [*build-env-job, *pullcache, *project-variables]
+  stage: build-test
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # lint
+    - make lint
+
+responder-test:
+  <<: [*build-env-job, *pullcache, *project-variables]
+  stage: build-test
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh docker
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # unit tests
+    - make test
+
+responder-build:
   <<: [*build-env-job, *pullcache, *project-variables]
   stage: build-app
   #when: manual
   dependencies:
-    - init
+    - responder-lint
+    - responder-test
   cache: {}
   variables:
     BUILD_INFO_FILE: ./build.txt
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh docker
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - apk add --update --no-cache alpine-sdk git openssh
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
-    # lint
-    - make lint
     # build
-    - make docs
+    - make ci-docs
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
@@ -171,7 +204,7 @@ responder:
       - ${BUILD_TARGET}
       - .cert
 
-website:
+website-build:
   <<: [*build-env2-job, *pullcache, *project-variables]
   stage: build-app
   #when: manual
@@ -183,7 +216,7 @@ website:
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
@@ -210,15 +243,67 @@ website:
       - ${BUILD_TARGET}
       - .cert
 
+responder-test-e2e:
+  <<: [*k8s-job, *pullcache, *project-variables]
+  stage: app-test
+  #when: manual
+  dependencies:
+    - responder-build
+  cache: {}
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh docker curl jq
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # E2E tests
+    # - echo "Testing configuration system..."
+    # - ./examples/test-configuration.sh
+    # - echo "Starting dummy-responder in the background..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - echo "Testing basic functionality..."
+    # - curl -vvv -s "http://localhost:8080/health" | jq .
+    # - echo "\nTesting random response code..."
+    # - curl -vvv -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
+    # - echo "\nTesting delay..."
+    # - time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
+    # - echo "Stopping dummy-responder..."
+    # - pkill dummy-responder
+    # - sleep 2
+    # - echo "Testing WebSocket and SSE functionality..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - ./examples/test-realtime.sh
+    # - pkill dummy-responder
+    # - echo "Testing WebSocket and SSE functionality..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - ./examples/test-scenarios.sh
+    # - pkill dummy-responder
+    # - sleep 2
+    # - echo "Testing SSE (Server-Sent Events) for 5 seconds..."
+    # - ./dummy-responder &
+    # - sleep 2
+    # - timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
+    # - pkill dummy-responder
+    # - sleep 2
+    - make test-e2e
+  artifacts:
+    paths:
+      - dummy-responder
+      - ${BUILD_TARGET}
+      - .cert
+
 docker-release:
   <<: [*dind-job, *pullcache, *project-variables]
-  stage: build-image
+  stage: app-image
   only:
     - release
     - tags
   dependencies:
-    - responder
-    - website
+    - responder-test-e2e
+    - website-build
   script:
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
@@ -238,13 +323,13 @@ docker-release:
 
 docker-manual:
   <<: [*dind-job, *pullcache, *project-variables]
-  stage: build-image
+  stage: app-image
   when: manual
   only:
     - master
   dependencies:
-    - responder
-    - website
+    - responder-test-e2e
+    - website-build
   script:
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
@@ -260,14 +345,14 @@ docker-manual:
 
 docker-dev:
   <<: [*dind-job, *pullcache, *project-variables]
-  stage: build-image
+  stage: app-image
   except:
     - master
     - release
     - tags
   dependencies:
-    - responder
-    - website
+    - responder-test-e2e
+    - website-build
   script:
     # build docker feature image
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"

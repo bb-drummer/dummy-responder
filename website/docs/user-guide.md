@@ -50,13 +50,13 @@ git clone https://gitlab.bjoernbartels.earth/devops/dummy-responder.git
 cd dummy-responder
 
 # Run with default port
-go run main.go
+go run ./cmd/dummy-responder
 
 # Run with custom port
-go run main.go -port 8090
+go run ./cmd/dummy-responder -port 8090
 
 # Run with environment variable
-PORT=3000 go run main.go
+PORT=3000 go run ./cmd/dummy-responder
 ```
 
 ### Configuration Options
@@ -406,8 +406,7 @@ The service supports various configuration options via command-line flags:
 # Set custom port
 ./dummy-responder -port 9090
 
-# Combine with other options (future expansion)
-./dummy-responder -port 8090 -log-level DEBUG
+# Simple usage - no additional flags needed for basic operation
 ```
 
 ### Environment Variables
@@ -417,9 +416,6 @@ Configure the service behavior with environment variables:
 ```bash
 # Change the port (same as -port flag)
 PORT=9090 ./dummy-responder
-
-# Set log level (future feature)
-LOG_LEVEL=DEBUG ./dummy-responder
 
 # Configure timeouts (future feature)
 READ_TIMEOUT=30s WRITE_TIMEOUT=30s ./dummy-responder
@@ -445,7 +441,7 @@ PORT=3000 ./dummy-responder -port 8090   # Uses port 8090 (CLI flag overrides en
 ```bash
 # Using environment file
 echo "PORT=8080" > .env
-echo "LOG_LEVEL=INFO" >> .env
+echo "MAX_CONNECTIONS=1000" >> .env
 docker run --env-file .env -p 8080:8080 dummy-responder
 
 # Using docker-compose with environment
@@ -458,7 +454,6 @@ services:
       - "8080:8080"
     environment:
       - PORT=8080
-      - LOG_LEVEL=DEBUG
       - MAX_CONNECTIONS=1000
 EOF
 
@@ -515,7 +510,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - LOG_LEVEL=DEBUG
+      - PORT=8080
       
   # Mock slow service
   slow-service:
@@ -533,7 +528,7 @@ Simulate different environment conditions:
 ```bash
 # Production-like environment (fast, reliable)
 docker run -d -p 8080:8080 \
-  -e LOG_LEVEL=WARN \
+  -e PORT=8080 \
   dummy-responder
 
 # Staging environment (moderate delays, some failures)
@@ -546,37 +541,48 @@ docker run -d -p 8081:8080 \
 docker run -d -p 8082:8080 \
   -e DEFAULT_DELAY=1s \
   -e DEFAULT_FAILURE_RATE=20 \
-  -e LOG_LEVEL=DEBUG \
   dummy-responder
 ```
 
-## Monitoring and Logging
+## Monitoring and Basic Output
 
-### Viewing Logs
+::: warning Limited Logging Implementation
+The service provides minimal console output focused on essential operations. For production environments requiring detailed logging, consider integrating structured logging frameworks.
+:::
+
+### Viewing Basic Output
 
 ```bash
-# Docker logs
+# Docker output
 docker logs <container-name>
 
-# Follow logs in real-time
+# Follow output in real-time
 docker logs -f <container-name>
 
-# Logs with timestamps
+# Output with timestamps
 docker logs -t <container-name>
 ```
 
-### Understanding Log Output
+### Understanding Service Output
 
-The service provides structured logging:
+The service provides minimal, essential output:
 
 ```
-2024-12-19T10:30:00Z INFO  Server starting on port 8080
-2024-12-19T10:30:01Z INFO  Request: GET / from 192.168.1.100:54321
-2024-12-19T10:30:01Z DEBUG Query params: status=200, delay=0s
-2024-12-19T10:30:01Z INFO  Response: 200 OK (2ms)
-2024-12-19T10:30:15Z WARN  Simulated failure for request (failure-rate: 20%)
-2024-12-19T10:30:15Z INFO  Response: 500 Internal Server Error (1ms)
+Starting dummy-responder on port 8080
+Configuration loaded successfully
+Server running at http://localhost:8080
 ```
+
+**What You'll See:**
+- Service startup messages
+- Configuration loading status
+- Critical errors (if any)
+- Graceful shutdown notifications
+
+**For Debugging:**
+- Use `/config` endpoint to inspect current configuration
+- Use `/health` endpoint for service status
+- Check interactive test page at `/test` for WebSocket/SSE testing
 
 ### Health Monitoring
 
@@ -584,8 +590,8 @@ The service provides structured logging:
 # Basic health check
 curl http://localhost:8080/health
 
-# Health check with details
-curl http://localhost:8080/health?details=true
+# Configuration inspection
+curl http://localhost:8080/config
 
 # Using health check in monitoring
 while true; do

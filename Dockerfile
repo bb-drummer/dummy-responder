@@ -2,7 +2,7 @@ FROM golang:1.24-alpine AS builder
 
 WORKDIR /app
 COPY . .
-RUN go build -o dummy-responder main.go
+RUN go build -o dummy-responder ./cmd/dummy-responder
 
 FROM alpine:3.18 AS default
 RUN apk --no-cache add ca-certificates

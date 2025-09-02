@@ -21,9 +21,28 @@ Welcome to the [dummy-responder] developer guide! This guide will help you under
 
 ```
 dummy-responder/
-├── main.go                 # Main application entry point
+├── cmd/
+│   └── dummy-responder/    # Main application entry point
+│       └── main.go         # Application bootstrap and routing
+├── internal/               # Private application packages
+│   ├── config/             # Configuration management
+│   │   └── config.go       # Config loading, validation, defaults
+│   ├── handlers/           # HTTP request handlers
+│   │   ├── http.go         # Main HTTP endpoints (/health, /config, /)
+│   │   └── test.go         # Interactive test page handler
+│   ├── sse/                # Server-Sent Events implementation
+│   │   └── sse.go          # SSE endpoint and streaming logic
+│   ├── types/              # Shared type definitions
+│   │   ├── constants.go    # Application constants
+│   │   └── types.go        # Request/response types
+│   ├── utils/              # Utility functions
+│   │   └── utils.go        # CORS, delays, random, IP utilities
+│   └── websocket/          # WebSocket implementation
+│       └── websocket.go    # WebSocket endpoint and messaging
 ├── go.mod                  # Go module definition
 ├── go.sum                  # Go module checksums
+├── main.go.backup          # Original monolithic implementation (backup)
+├── STRUCTURE.md            # Detailed project structure documentation
 ├── Makefile               # Build and development tasks
 ├── Dockerfile             # Container build instructions
 ├── docker-compose.yml     # Multi-container development setup
@@ -37,13 +56,13 @@ dummy-responder/
 │   ├── swagger.json
 │   └── swagger.yaml
 ├── examples/              # Usage examples and test scripts
-│   ├── test-sse.html      # Server-Sent Events test page
-│   ├── test-ws.html       # WebSocket test page
-│   ├── load-test.js       # k6 load testing script
-│   ├── curl-examples.sh   # curl command examples
-│   └── ci-integration.md  # CI/CD integration guide
-├── .docker/               # Docker Hub documentation
-│   └── overview.md
+│   ├── realtime-test.html # Combined WebSocket and SSE test page
+│   ├── test-scenarios.sh  # HTTP endpoint testing
+│   ├── test-realtime.sh   # WebSocket and SSE testing
+│   ├── test-configuration.sh # Configuration testing
+│   ├── client-test.go     # Go client example
+│   ├── load-testing.md    # Load testing guide
+│   └── ci-cd-integration.md # CI/CD integration guide
 └── website/               # VitePress documentation site
     ├── package.json
     ├── docs/
@@ -77,28 +96,71 @@ graph LR
     Config --> Server[HTTP Server]
     Config --> WS[WebSocket]
     Config --> SSE[Server-Sent Events]
-    Config --> Log[Logging]
 ```
 
 📖 **For complete configuration details**, see the **[Configuration Reference](/configuration)**.
 
+::: warning Logging Implementation
+The current implementation uses minimal console output for essential information only. Extensive structured logging is not implemented. For production environments requiring detailed logging, consider integrating a logging framework.
+:::
+
 ### Main Components
 
-The service is built around several key components:
+The service is built with a modular architecture:
 
 ```mermaid
 graph TB
-    subgraph "main.go"
-        Main[Main Function]
-        Setup[Server Setup]
-        Handlers[Route Handlers]
-        Shutdown[Graceful Shutdown]
+    subgraph "cmd/dummy-responder"
+        Main[main.go - Bootstrap]
+        Routes[Route Registration]
+        Server[HTTP Server Setup]
     end
     
-    subgraph "HTTP Handlers"
-        Root[Root Handler]
-        Health[Health Check]
-        Swagger[Swagger UI]
+    subgraph "internal/config"
+        ConfigMgr[Configuration Manager]
+        Validation[Config Validation]
+        Defaults[Default Values]
+    end
+    
+    subgraph "internal/handlers"
+        HTTPHandlers[HTTP Handlers]
+        TestPage[Interactive Test Page]
+    end
+    
+    subgraph "internal/websocket"
+        WSHandler[WebSocket Handler]
+        WSStreaming[Message Streaming]
+    end
+    
+    subgraph "internal/sse"
+        SSEHandler[SSE Handler]
+        EventStream[Event Streaming]
+    end
+    
+    subgraph "internal/types"
+        Constants[Application Constants]
+        DataTypes[Request/Response Types]
+    end
+    
+    subgraph "internal/utils"
+        CORS[CORS Utilities]
+        Delays[Response Delays]
+        Random[Random Generation]
+        IPUtils[IP Address Utilities]
+    end
+    
+    Main --> ConfigMgr
+    Main --> Routes
+    Routes --> HTTPHandlers
+    Routes --> WSHandler
+    Routes --> SSEHandler
+    HTTPHandlers --> TestPage
+    ConfigMgr --> Validation
+    ConfigMgr --> Defaults
+    HTTPHandlers --> CORS
+    HTTPHandlers --> Delays
+    WSHandler --> WSStreaming
+    SSEHandler --> EventStream
     end
     
     subgraph "Real-time Handlers"
@@ -197,14 +259,14 @@ go mod download
 # Run the service locally (default port 8080)
 make run
 
-# Run with custom port via CLI flag
-go run main.go -port 9090
+# Start with custom port
+go run ./cmd/dummy-responder -port 9090
 
-# Run with custom port via environment variable
-PORT=3000 go run main.go
+# Use environment variable
+PORT=3000 go run ./cmd/dummy-responder
 
-# Show all available CLI options
-go run main.go -help
+# Show help
+go run ./cmd/dummy-responder -help
 
 # Using Makefile shortcuts
 make run-custom-port    # Runs on port 9090
@@ -331,7 +393,6 @@ func main() {
     // Define CLI flags with env var fallback
     var (
         port = flag.String("port", getEnvOrDefault("PORT", "8080"), "Port to listen on")
-        logLevel = flag.String("log-level", getEnvOrDefault("LOG_LEVEL", "INFO"), "Log level")
         maxConnections = flag.Int("max-connections", getEnvInt("MAX_CONNECTIONS", 1000), "Max connections")
     )
     
@@ -339,7 +400,7 @@ func main() {
     flag.Parse()
     
     // Use the values
-    fmt.Printf("Starting on port %s with log level %s\n", *port, *logLevel)
+    fmt.Printf("Starting on port %s\n", *port)
 }
 
 func getEnvInt(key string, defaultValue int) int {
@@ -356,7 +417,6 @@ func getEnvInt(key string, defaultValue int) int {
 ```dockerfile
 # Add new environment variables
 ENV PORT=8080
-ENV LOG_LEVEL=INFO
 ENV MAX_CONNECTIONS=1000
 ```
 
@@ -366,7 +426,6 @@ spec:
   containers:
   - name: dummy-responder
     env:
-    - name: LOG_LEVEL
       value: "DEBUG"
     - name: MAX_CONNECTIONS
       value: "2000"
@@ -436,7 +495,7 @@ timeout 3s ./dummy-responder &
 PID=$!
 sleep 1
 CONFIG_RESPONSE=$(curl -s http://localhost:8080/config)
-if echo "$CONFIG_RESPONSE" | jq -e '.server.port and .defaults.responseCode and .websocket.enabled and .sse.enabled and .logging.level' > /dev/null; then
+if echo "$CONFIG_RESPONSE" | jq -e '.server.port and .defaults.responseCode and .websocket.enabled and .sse.enabled' > /dev/null; then
     echo "✅ Config endpoint returns complete structure"
 else
     echo "❌ Config endpoint missing required fields"
@@ -524,7 +583,7 @@ set -e
 echo "Starting integration tests..."
 
 # Start the service in background
-go run main.go &
+make build && ./dummy-responder &
 SERVER_PID=$!
 
 # Wait for server to start
@@ -622,11 +681,11 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - LOG_LEVEL=DEBUG
+      - PORT=8080
     volumes:
       - .:/app
     working_dir: /app
-    command: ["go", "run", "main.go"]
+    command: ["./dummy-responder"]
     
   nginx:
     image: nginx:alpine
@@ -880,7 +939,8 @@ lsof -i :8080
 kill -9 <PID>
 
 # Or use different port
-PORT=8090 go run main.go
+# Development mode
+PORT=8090 go run ./cmd/dummy-responder
 ```
 
 **2. WebSocket Connection Fails**
@@ -906,21 +966,29 @@ docker logs <container-id>
 
 ### Debugging
 
+::: warning Limited Logging
+The current implementation provides minimal console output. For detailed debugging, consider adding custom logging statements or integrating a structured logging library.
+:::
+
+**Debug Tips:**
+
+1. **Add Debug Output** - Use `fmt.Printf` for temporary debugging:
 ```go
-// Add debug logging
-func handleRoot(w http.ResponseWriter, r *http.Request) {
-    log.Printf("Received request: %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
-    log.Printf("Query parameters: %v", r.URL.Query())
+// In handlers, add debug prints
+func HandleRoot(w http.ResponseWriter, r *http.Request) {
+    fmt.Printf("Received request: %s %s from %s\n", r.Method, r.URL.Path, r.RemoteAddr)
+    fmt.Printf("Query parameters: %v\n", r.URL.Query())
     
     // ... rest of handler
     
-    log.Printf("Sending response: %d", status)
+    fmt.Printf("Sending response: %d\n", status)
+}
 }
 ```
 
-Enable debug mode:
+**2. Use Binary for Testing:**
 ```bash
-LOG_LEVEL=DEBUG go run main.go
+make build && ./dummy-responder
 ```
 
 ## Contributing

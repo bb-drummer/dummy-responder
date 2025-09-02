@@ -17,7 +17,7 @@ The [dummy-responder] must deliver flexible testing capabilities that enable:
 - **Configuration Flexibility**: Multiple configuration methods (CLI, environment, YAML, defaults)
 - **Development Support**: Interactive testing pages, comprehensive API documentation
 - **Production Readiness**: Container deployment, health checks, graceful shutdown
-- **Observability**: Structured logging, configuration introspection, metrics endpoints
+- **Configuration Introspection**: Runtime configuration visibility and debugging support
 
 ### Quality Goals
 
@@ -27,7 +27,7 @@ The [dummy-responder] must deliver flexible testing capabilities that enable:
 | 2 | **Flexibility** | Multi-layered configuration system supporting all common deployment patterns |
 | 3 | **Performance** | Handle concurrent requests with minimal resource overhead |
 | 4 | **Reliability** | Graceful error handling, proper resource cleanup, and stable operation |
-| 5 | **Observability** | Comprehensive logging, configuration visibility, and debugging support |
+| 5 | **Configuration Introspection** | Runtime configuration visibility, debugging support, and system transparency |
 
 ### Stakeholders
 
@@ -221,7 +221,7 @@ Documentation and testing integration occurs through Swagger UI for interactive 
 **Multi-Protocol Service Pattern**
 - Single service handling HTTP, WebSocket, and SSE protocols
 - Protocol-specific handlers with shared configuration system
-- Unified logging and monitoring across all protocols
+- Consistent behavior and configuration across all protocols
 
 **Layered Configuration Pattern**
 - CLI flags override environment variables
@@ -241,41 +241,77 @@ Documentation and testing integration occurs through Swagger UI for interactive 
 ```mermaid
 flowchart TB
     subgraph "🎯 [dummy-responder] Service"
-        MainApp[📋 main.go<br/>Application entry point and coordination]
-        ConfigSystem[⚙️ Configuration System<br/>Multi-layer config management]
-        HTTPHandlers[🌐 HTTP Handlers<br/>REST API and response simulation]
-        WSHandlers[⚡ WebSocket Handlers<br/>Real-time bidirectional communication]
-        SSEHandlers[📡 SSE Handlers<br/>Server-sent event streaming]
-        Middleware[🛡️ Middleware<br/>Logging, metrics, health checks]
+        subgraph "cmd/dummy-responder"
+            MainApp[📋 main.go<br/>Application bootstrap and routing]
+        end
+        
+        subgraph "internal/config"
+            ConfigSystem[⚙️ Configuration System<br/>Multi-layer config management]
+        end
+        
+        subgraph "internal/handlers"
+            HTTPHandlers[🌐 HTTP Handlers<br/>REST API and response simulation]
+            TestPage[🧪 Test Page Handler<br/>Interactive testing interface]
+        end
+        
+        subgraph "internal/websocket"
+            WSHandlers[⚡ WebSocket Handlers<br/>Real-time bidirectional communication]
+        end
+        
+        subgraph "internal/sse"
+            SSEHandlers[📡 SSE Handlers<br/>Server-sent event streaming]
+        end
+        
+        subgraph "internal/types"
+            Types[� Type Definitions<br/>Constants and data structures]
+        end
+        
+        subgraph "internal/utils"
+            Utils[🛠️ Utilities<br/>CORS, delays, IP detection]
+        end
     end
     
     MainApp --> ConfigSystem
     MainApp --> HTTPHandlers
     MainApp --> WSHandlers
     MainApp --> SSEHandlers
-    MainApp --> Middleware
     
     ConfigSystem --> HTTPHandlers
     ConfigSystem --> WSHandlers
     ConfigSystem --> SSEHandlers
+    
+    HTTPHandlers --> Utils
+    WSHandlers --> Utils
+    SSEHandlers --> Utils
+    
+    HTTPHandlers --> Types
+    WSHandlers --> Types
+    SSEHandlers --> Types
     
     style MainApp fill:#e1f5fe
     style ConfigSystem fill:#f3e5f5
     style HTTPHandlers fill:#e8f5e8
     style WSHandlers fill:#fff3e0
     style SSEHandlers fill:#fce4ec
+    style Types fill:#f1f8e9
+    style Utils fill:#fafafa
 ```
 
 **Level 1 Building Block Description:**
 
-The [dummy-responder] Service follows a modular architecture with clear separation of concerns across six primary building blocks:
+The [dummy-responder] Service follows a modular architecture with clear separation of concerns across specialized packages:
 
-- **main.go** serves as the application entry point, handling startup sequence, graceful shutdown, and coordination between all service components
-- **Configuration System** manages the multi-layer configuration hierarchy (CLI → Environment → YAML → Defaults) and provides runtime introspection capabilities
-- **HTTP Handlers** implement REST API endpoints with configurable response simulation including status codes, delays, failure rates, and content types
-- **WebSocket Handlers** manage real-time bidirectional communication with connection lifecycle management, message echoing, and broadcasting capabilities
-- **SSE Handlers** provide server-sent event streaming for unidirectional real-time data flow with configurable event intervals and client management
-- **Middleware** implements cross-cutting concerns including structured logging, health check endpoints, metrics collection, and request/response monitoring
+- **cmd/dummy-responder/main.go** serves as the application bootstrap, handling startup sequence, graceful shutdown, route registration, and HTTP server initialization
+- **internal/config** manages the multi-layer configuration hierarchy (CLI → Environment → YAML → Defaults) and provides runtime configuration introspection capabilities
+- **internal/handlers** implements REST API endpoints with configurable response simulation including status codes, delays, failure rates, and content types, plus the interactive test page
+- **internal/websocket** manages real-time bidirectional communication with connection lifecycle management, message streaming, and client management capabilities
+- **internal/sse** provides server-sent event streaming for unidirectional real-time data flow with configurable event intervals and client management
+- **internal/types** defines shared constants and type definitions used across the application for consistency and maintainability
+- **internal/utils** implements utility functions for CORS handling, response delays, random generation, and IP address detection
+
+::: warning Limited Logging Implementation
+The current implementation provides minimal console output for essential operations only. Extensive structured logging is not implemented. For production environments requiring detailed observability, consider integrating a comprehensive logging framework.
+:::
 
 ### Level 2: Component Details
 
@@ -353,10 +389,8 @@ sequenceDiagram
     participant Parser as 🔍 Parameter Parser
     participant Config as ⚙️ Config System
     participant Builder as 🏗️ Response Builder
-    participant Logger as 📝 Logger
     
     Client->>Router: GET /?responseCode=201&delay=500ms&failureRate=0.1
-    Router->>Logger: Log incoming request with parameters
     Router->>Parser: Extract and validate query parameters
     Parser->>Config: Get default values and validation rules
     Config-->>Parser: Return merged configuration
@@ -371,8 +405,6 @@ sequenceDiagram
         Builder->>Builder: Build failure response (500)
         Builder->>Client: HTTP 500 Internal Server Error
     end
-    
-    Builder->>Logger: Log response details (status, timing, path)
 ```
 
 ### Scenario 2: WebSocket Real-time Communication
@@ -461,7 +493,7 @@ sequenceDiagram
     CLI->>Merger: CLI config: {port: "9090", configFile: "prod.yml"}
     
     par Environment Loading
-        Env->>Merger: ENV config: {LOG_LEVEL: "DEBUG", MAX_CONNECTIONS: "2000"}
+        Env->>Merger: ENV config: {MAX_CONNECTIONS: "2000"}
     and YAML Loading
         YAML->>YAML: Read and parse prod.yml
         YAML->>Merger: YAML config: {server: {...}, defaults: {...}}
@@ -493,7 +525,6 @@ flowchart TB
         subgraph "📦 [dummy-responder] Container"
             Binary[🎯 Go Binary<br/>Single executable with all dependencies]
             ConfigFiles[📄 Configuration Files<br/>config.yml, environment-specific configs]
-            Logs[📝 Log Output<br/>Structured JSON logs to stdout/stderr]
         end
         
         subgraph "🌐 Network Layer"
@@ -509,7 +540,6 @@ flowchart TB
     
     Binary --> Port8080
     Binary --> HealthPort
-    Binary --> Logs
     ConfigFiles --> Binary
     ConfigMount --> ConfigFiles
     Binary --> TempStorage
@@ -652,7 +682,7 @@ The deployment pipeline progresses through four distinct environments with incre
 flowchart TB
     subgraph "📊 Configuration Sources"
         CLI[🚩 CLI Flags<br/>--port, --config]
-        ENV[🌍 Environment Variables<br/>PORT, LOG_LEVEL, etc.]
+        ENV[🌍 Environment Variables<br/>PORT, MAX_CONNECTIONS, etc.]
         YAML[📄 YAML Files<br/>config.yml, prod.yml]
         Defaults[⚙️ Built-in Defaults<br/>Fallback values]
     end
@@ -680,39 +710,29 @@ flowchart TB
     style Defaults fill:#fff3e0
 ```
 
-### Logging and Observability Strategy
+### Observability and Debugging Strategy
 
-```mermaid
-flowchart LR
-    subgraph "📝 Logging Layers"
-        RequestLogs[🌐 HTTP Request Logs<br/>Method, URL, status, timing]
-        WSLogs[⚡ WebSocket Logs<br/>Connection events, message counts]
-        SSELogs[📡 SSE Logs<br/>Stream connections, event delivery]
-        ConfigLogs[⚙️ Configuration Logs<br/>Startup, config changes]
-        ErrorLogs[❌ Error Logs<br/>Failures, exceptions, warnings]
-    end
-    
-    subgraph "📊 Structured Output"
-        JSONFormat[JSON Format<br/>Machine-readable logs]
-        TextFormat[Text Format<br/>Human-readable logs]
-    end
-    
-    subgraph "🎯 Log Destinations"
-        Stdout[Standard Output<br/>Container log collection]
-        Files[Log Files<br/>Local development]
-        Aggregation[Log Aggregation<br/>ELK, Fluentd, etc.]
-    end
-    
-    RequestLogs --> JSONFormat
-    WSLogs --> JSONFormat
-    SSELogs --> JSONFormat
-    ConfigLogs --> TextFormat
-    ErrorLogs --> JSONFormat
-    
-    JSONFormat --> Stdout
-    TextFormat --> Files
-    Stdout --> Aggregation
-```
+::: warning Limited Logging Implementation
+The current implementation provides minimal console output for essential operations only. The service focuses on simplicity and lightweight operation. For production environments requiring detailed observability, consider integrating structured logging frameworks.
+:::
+
+**Current Output Capabilities:**
+- Basic startup and shutdown messages
+- Configuration loading status
+- Critical error reporting
+- Service health indicators
+
+**Debugging Support:**
+- `/config` endpoint for runtime configuration introspection  
+- Interactive test pages for manual validation
+- Configuration file generation for troubleshooting
+- Health check endpoints for monitoring
+
+**Future Enhancement Opportunities:**
+- Structured JSON logging for request/response details
+- Metrics collection for performance monitoring  
+- Distributed tracing for complex scenarios
+- Log aggregation integration for production deployments
 
 ### Error Handling Strategy
 
@@ -955,13 +975,6 @@ graph TB
 
 **Document Information:**
 - **Architecture Framework**: arc42 Template
-- **Last Updated**: August 30, 2025
 - **Version**: 1.0
-- **Authors**: Development Team
+- **Authors**: [[bjoernbartels.earth]](https://bjoernbartels.earth)
 - **Review Status**: Current
-
-**Log Levels:**
-- `INFO`: Normal operations, request/response logging
-- `WARN`: Unusual conditions, parameter validation issues  
-- `ERROR`: System errors, connection failures
-- `DEBUG`: Detailed diagnostic information
