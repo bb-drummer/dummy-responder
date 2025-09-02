@@ -144,7 +144,7 @@ responder-lint:
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # lint
@@ -160,7 +160,7 @@ responder-test:
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh docker
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # unit tests
@@ -179,7 +179,7 @@ responder-build:
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
@@ -216,7 +216,7 @@ website-build:
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
@@ -253,14 +253,50 @@ responder-test-e2e:
   before_script:
     # config git
     - apk add --update --no-cache alpine-sdk git openssh docker curl jq
-    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # E2E tests
     - pwd
     - ls -la
     - ls -la ./examples/
-    - make test-e2e
+    
+    - echo "Starting dummy-responder in the background..."
+    - ./dummy-responder &
+    - sleep 2
+    - echo "Testing basic functionality..."
+    - curl -vvv -s "http://localhost:8080/health" | jq .
+    - echo "\nTesting random response code..."
+    - curl -vvv -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
+    - echo "\nTesting delay..."
+    - time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
+    - echo "Stopping dummy-responder..."
+    - pkill dummy-responder
+    - sleep 2
+
+    - echo "Testing WebSocket and SSE functionality..."
+    - ./dummy-responder &
+    - sleep 2
+    - ./examples/test-realtime.sh
+    - pkill dummy-responder
+
+    - echo "Testing WebSocket and SSE functionality..."
+    - ./dummy-responder &
+    - sleep 2
+    - ./examples/test-scenarios.sh
+    - pkill dummy-responder
+    - sleep 2
+
+    - echo "Testing SSE (Server-Sent Events) for 5 seconds..."
+    - ./dummy-responder &
+    - sleep 2
+    - timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
+    - pkill dummy-responder
+    - sleep 2
+
+    - echo "Testing configuration system..."
+    - ./examples/test-configuration.sh
+    #- make test-e2e
   artifacts:
     paths:
       - dummy-responder
