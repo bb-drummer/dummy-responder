@@ -85,13 +85,23 @@ test-basic:
 # Testing targets
 test-realtime:
 	@echo "Testing WebSocket and SSE functionality..."
+	./dummy-responder &
 	@./examples/test-realtime.sh
+	@pkill dummy-responder
+
+test-scenarios:
+	@echo "Testing WebSocket and SSE functionality..."
+	./dummy-responder &
+	@./examples/test-scenarios.sh
+	@pkill dummy-responder
 
 test-sse:
 	@echo "Testing SSE (Server-Sent Events) for 5 seconds..."
+	./dummy-responder &
 	@timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
+	@pkill dummy-responder
 
-test-config: build
+test-config:
 	@echo "Testing configuration system..."
 	@./examples/test-configuration.sh
 
