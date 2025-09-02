@@ -50,3 +50,4 @@ dist-ssr
 *.sln
 *.sw?
 cache/
+.github
