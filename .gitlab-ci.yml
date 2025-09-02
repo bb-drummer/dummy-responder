@@ -166,7 +166,7 @@ responder-test:
     # unit tests
     - make test
 
-responder:
+responder-build:
   <<: [*build-env-job, *pullcache, *project-variables]
   stage: build-app
   #when: manual
@@ -204,7 +204,7 @@ responder:
       - ${BUILD_TARGET}
       - .cert
 
-website:
+website-build:
   <<: [*build-env2-job, *pullcache, *project-variables]
   stage: build-app
   #when: manual
@@ -248,7 +248,7 @@ responder-test-e2e:
   stage: app-test
   #when: manual
   dependencies:
-    - init
+    - responder-build
   cache: {}
   before_script:
     # config git
@@ -279,7 +279,7 @@ docker-release:
     - tags
   dependencies:
     - responder-test-e2e
-    - website
+    - website-build
   script:
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
@@ -305,7 +305,7 @@ docker-manual:
     - master
   dependencies:
     - responder-test-e2e
-    - website
+    - website-build
   script:
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
@@ -328,7 +328,7 @@ docker-dev:
     - tags
   dependencies:
     - responder-test-e2e
-    - website
+    - website-build
   script:
     # build docker feature image
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
