@@ -143,7 +143,7 @@ responder-lint:
   cache: {}
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh docker
+    - apk add --update --no-cache alpine-sdk git openssh
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
@@ -163,7 +163,7 @@ responder-test:
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
-    # lint
+    # unit tests
     - make test
 
 responder:
@@ -178,12 +178,10 @@ responder:
     BUILD_INFO_FILE: ./build.txt
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh docker
+    - apk add --update --no-cache alpine-sdk git openssh
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
-    # lint
-    - make lint
     # build
     - make ci-docs
     - make build
@@ -254,12 +252,15 @@ responder-test-e2e:
   cache: {}
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh docker
+    - apk add --update --no-cache alpine-sdk git openssh docker curl
     - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
-    # lint
+    # E2E tests
+    - ./dummy-responder &
+    - DUMMY_PID=$!
     - make test-e2e
+    - kill ${DUMMY_PID}
 
 docker-release:
   <<: [*dind-job, *pullcache, *project-variables]
