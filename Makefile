@@ -73,6 +73,7 @@ docker-compose:
 test-basic:
 	@echo "Starting dummy-responder in the background..."
 	./dummy-responder &
+	@sleep 2
 	@echo "Testing basic functionality..."
 	@curl -vvv -s "http://localhost:8080/health" | jq .
 	@echo "\nTesting random response code..."
@@ -81,25 +82,31 @@ test-basic:
 	@time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
 	@echo "Stopping dummy-responder..."
 	@pkill dummy-responder
+	@sleep 2
 
 # Testing targets
 test-realtime:
 	@echo "Testing WebSocket and SSE functionality..."
 	./dummy-responder &
+	@sleep 2
 	@./examples/test-realtime.sh
 	@pkill dummy-responder
 
 test-scenarios:
 	@echo "Testing WebSocket and SSE functionality..."
 	./dummy-responder &
+	@sleep 2
 	@./examples/test-scenarios.sh
 	@pkill dummy-responder
+	@sleep 2
 
 test-sse:
 	@echo "Testing SSE (Server-Sent Events) for 5 seconds..."
 	./dummy-responder &
+	@sleep 2
 	@timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
 	@pkill dummy-responder
+	@sleep 2
 
 test-config:
 	@echo "Testing configuration system..."
@@ -108,6 +115,8 @@ test-config:
 test-e2e:
 	@echo "Running End-to-End Tests..."
 	@$(MAKE) test-basic
+	@$(MAKE) test-realtime
+	@$(MAKE) test-scenarios
 	@$(MAKE) test-sse
 	@$(MAKE) test-config
 	@echo "All tests completed!"
