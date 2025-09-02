@@ -1,7 +1,9 @@
 stages:
   - build-init
+  - build-test
   - build-app
-  - build-image
+  - app-test
+  - app-image
   - deploy-service
   - deploy-website
 
@@ -132,12 +134,44 @@ init:
       - docs
       - ${BUILD_LABEL_TMPFILE}
 
-responder:
+responder-lint:
+  <<: [*build-env-job, *pullcache, *project-variables]
+  stage: build-test
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh docker
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # lint
+    - make lint
+
+responder-test:
   <<: [*build-env-job, *pullcache, *project-variables]
   stage: build-app
   #when: manual
   dependencies:
     - init
+  cache: {}
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh docker
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # lint
+    - make test
+
+responder:
+  <<: [*build-env-job, *pullcache, *project-variables]
+  stage: build-test
+  #when: manual
+  dependencies:
+    - build-test
   cache: {}
   variables:
     BUILD_INFO_FILE: ./build.txt
@@ -176,7 +210,7 @@ website:
   stage: build-app
   #when: manual
   dependencies:
-    - init
+    - build-test
   cache: {}
   variables:
     BUILD_INFO_FILE: ./dist/build.txt
@@ -210,9 +244,25 @@ website:
       - ${BUILD_TARGET}
       - .cert
 
+responder-test-e2e:
+  <<: [*build-env-job, *pullcache, *project-variables]
+  stage: app-test
+  #when: manual
+  dependencies:
+    - init
+  cache: {}
+  before_script:
+    # config git
+    - apk add --update --no-cache alpine-sdk git openssh docker
+    - git config --global url."git@gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
+    - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
+  script:
+    # lint
+    - make test-e2e
+
 docker-release:
   <<: [*dind-job, *pullcache, *project-variables]
-  stage: build-image
+  stage: app-image
   only:
     - release
     - tags
@@ -238,7 +288,7 @@ docker-release:
 
 docker-manual:
   <<: [*dind-job, *pullcache, *project-variables]
-  stage: build-image
+  stage: app-image
   when: manual
   only:
     - master
@@ -260,7 +310,7 @@ docker-manual:
 
 docker-dev:
   <<: [*dind-job, *pullcache, *project-variables]
-  stage: build-image
+  stage: app-image
   except:
     - master
     - release
