@@ -127,18 +127,18 @@ test_env_override() {
     echo "---------------------------------------"
     
     # Start service with environment variable override
-    PORT=9090 timeout 5s $BINARY -config "$TEST_CONFIG" &
+    PORT=10090 timeout 5s $BINARY -config "$TEST_CONFIG" &
     local pid=$!
     
-    if wait_for_service 9090; then
+    if wait_for_service 10090; then
         # Check if config endpoint shows environment override
-        local config_response=$(curl -s http://localhost:9090/config)
+        local config_response=$(curl -s http://localhost:10090/config)
         local port=$(echo "$config_response" | jq -r '.server.port')
         
-        if [ "$port" = "9090" ]; then
+        if [ "$port" = "10090" ]; then
             echo "✅ Environment variable override works (port: $port)"
         else
-            echo "❌ Environment variable override failed (expected port 9090, got: $port)"
+            echo "❌ Environment variable override failed (expected port 10090, got: $port)"
             kill $pid 2>/dev/null || true
             return 1
         fi
@@ -158,18 +158,18 @@ test_cli_override() {
     echo "----------------------------------------------"
     
     # Start service with CLI flag override (should override both config and env)
-    PORT=9090 timeout 5s $BINARY -config "$TEST_CONFIG" -port 7070 &
+    PORT=10090 timeout 5s $BINARY -config "$TEST_CONFIG" -port 10070 &
     local pid=$!
     
-    if wait_for_service 7070; then
+    if wait_for_service 10070; then
         # Check if config endpoint shows CLI override
-        local config_response=$(curl -s http://localhost:7070/config)
+        local config_response=$(curl -s http://localhost:10070/config)
         local port=$(echo "$config_response" | jq -r '.server.port')
         
-        if [ "$port" = "7070" ]; then
+        if [ "$port" = "10070" ]; then
             echo "✅ CLI flag override works (highest priority, port: $port)"
         else
-            echo "❌ CLI flag override failed (expected port 7070, got: $port)"
+            echo "❌ CLI flag override failed (expected port 10070, got: $port)"
             kill $pid 2>/dev/null || true
             return 1
         fi
@@ -189,12 +189,12 @@ test_config_endpoint() {
     echo "-----------------------------------"
     
     # Start service with defaults (use unique port to avoid conflicts)
-    timeout 5s $BINARY -port 6060 &
+    timeout 5s $BINARY -port 10060 &
     local pid=$!
     
-    if wait_for_service 6060; then
+    if wait_for_service 10060; then
         # Test config endpoint response structure
-        local config_response=$(curl -s http://localhost:6060/config)
+        local config_response=$(curl -s http://localhost:10060/config)
         
         # Check if all required sections are present
         if echo "$config_response" | jq -e '.server.port and .defaults.responseCode and .websocket.enabled and .sse.enabled and .logging.level' > /dev/null; then
