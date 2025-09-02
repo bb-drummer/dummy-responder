@@ -258,8 +258,10 @@ responder-test-e2e:
   script:
     # E2E tests
     - pwd
-    - ls -la
     - ls -la ./examples/
+
+    - echo "Testing configuration system..."
+    - ./examples/test-configuration.sh
     
     - echo "Starting dummy-responder in the background..."
     - ./dummy-responder &
@@ -277,12 +279,16 @@ responder-test-e2e:
     - echo "Testing WebSocket and SSE functionality..."
     - ./dummy-responder &
     - sleep 2
+    - pwd
+    - ls -la ./examples/
     - ./examples/test-realtime.sh
     - pkill dummy-responder
 
     - echo "Testing WebSocket and SSE functionality..."
     - ./dummy-responder &
     - sleep 2
+    - pwd
+    - ls -la ./examples/
     - ./examples/test-scenarios.sh
     - pkill dummy-responder
     - sleep 2
@@ -293,9 +299,6 @@ responder-test-e2e:
     - timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
     - pkill dummy-responder
     - sleep 2
-
-    - echo "Testing configuration system..."
-    - ./examples/test-configuration.sh
     #- make test-e2e
   artifacts:
     paths:
