@@ -70,7 +70,7 @@ docker-compose:
 	docker-compose up --build
 
 # Testing
-test:
+test-basic:
 	@echo "Testing basic functionality..."
 	@curl -s "http://localhost:8080/health" | jq .
 	@echo "\nTesting random response code..."
@@ -91,8 +91,16 @@ test-config: build
 	@echo "Testing configuration system..."
 	@./examples/test-configuration.sh
 
-test-all: test test-sse test-config
+test-e2e:
+	@echo "Running End-to-End Tests..."
+	@$(MAKE) test-basic
+	@$(MAKE) test-sse
+	@$(MAKE) test-config
 	@echo "All tests completed!"
+
+test:
+	@echo "Running Unit Tests..."
+	go test -v ./...
 
 # Cleanup
 clean:
