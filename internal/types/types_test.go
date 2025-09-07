@@ -110,9 +110,9 @@ func TestResponseStructure(t *testing.T) {
 
 	response := Response{
 		Message: "Hello World",
-		RequestInfo: map[string]string{
-			"method": "GET",
-			"path":   "/test",
+		RequestInfo: RequestInfo{
+			Method: "GET",
+			Path:   "/test",
 		},
 		Timestamp: now,
 		Config:    config,
@@ -133,8 +133,8 @@ func TestResponseStructure(t *testing.T) {
 		t.Errorf("expected message 'Hello World', got %s", unmarshaled.Message)
 	}
 
-	if unmarshaled.RequestInfo["method"] != "GET" {
-		t.Errorf("expected method GET, got %s", unmarshaled.RequestInfo["method"])
+	if unmarshaled.RequestInfo.Method != "GET" {
+		t.Errorf("expected method GET, got %s", unmarshaled.RequestInfo.Method)
 	}
 
 	if unmarshaled.Config.ResponseCode != 200 {
