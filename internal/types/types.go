@@ -5,10 +5,18 @@ import "time"
 // ServerConfig represents the overall server configuration
 type ServerConfig struct {
 	Server    ServerSettings    `yaml:"server" json:"server" description:"Server configuration"`
+	HTTPS     HTTPS             `yaml:"https" json:"https" description:"HTTPS configuration"`
 	Defaults  DefaultSettings   `yaml:"defaults" json:"defaults" description:"Default response settings"`
 	WebSocket WebSocketSettings `yaml:"websocket" json:"websocket" description:"WebSocket configuration"`
 	SSE       SSESettings       `yaml:"sse" json:"sse" description:"Server-Sent Events configuration"`
 	Logging   LoggingSettings   `yaml:"logging" json:"logging" description:"Logging configuration"`
+}
+
+// HTTPS settings for enabling HTTPS
+type HTTPS struct {
+	Enabled  bool   `yaml:"enabled" json:"enabled" example:"false" description:"Enable HTTPS"`
+	CertFile string `yaml:"certFile" json:"certFile" example:"./certs/cert.pem" description:"Path to the TLS certificate file"`
+	KeyFile  string `yaml:"keyFile" json:"keyFile" example:"./certs/key.pem" description:"Path to the TLS key file"`
 }
 
 // ServerSettings represents server-level configuration
