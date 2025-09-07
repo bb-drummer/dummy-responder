@@ -17,8 +17,8 @@ export default withMermaid({
       provider: 'local'
     },
     footer: {
-      message: 'Released under the MIT License... (see LICENSE.md)',
-      copyright: 'Copyright © 2025 [bjoernbartels.earth]'
+      message: 'Version: <VERSION> - Released under the MIT License... (see LICENSE.md)',
+      copyright: `Copyright © ${new Date().getFullYear()} [bjoernbartels.earth]`
     },
     nav: [
       { text: 'User Guide', link: '/user-guide' },

@@ -184,6 +184,7 @@ responder-build:
   script:
     # build
     - make ci-docs
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
@@ -220,6 +221,7 @@ website-build:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     - cd website
     - rm -rf node_modules; rm -rf package-lock.json;
     - npm install
@@ -275,6 +277,7 @@ docker-release:
     - responder-test-e2e
     - website-build
   script:
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
@@ -301,6 +304,7 @@ docker-manual:
     - responder-test-e2e
     - website-build
   script:
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
@@ -324,6 +328,7 @@ docker-dev:
     - responder-test-e2e
     - website-build
   script:
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     # build docker feature image
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
