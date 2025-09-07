@@ -77,7 +77,7 @@ func HandleTestPage(w http.ResponseWriter, r *http.Request) {
         document.getElementById('wsConnect').addEventListener('click', () => {
             const message = document.getElementById('wsMessage').value;
             const interval = document.getElementById('wsInterval').value;
-            const wsUrl = ` + "`ws://${window.location.host}/ws?message=${encodeURIComponent(message)}&wsInterval=${encodeURIComponent(interval)}`" + `;
+            const wsUrl = ` + "`${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws?message=${encodeURIComponent(message)}&wsInterval=${encodeURIComponent(interval)}`" + `;
 
             document.getElementById('wsStatus').textContent = 'Connecting...';
             document.getElementById('wsStatus').className = 'status connecting';
@@ -108,7 +108,7 @@ func HandleTestPage(w http.ResponseWriter, r *http.Request) {
         document.getElementById('sseConnect').addEventListener('click', () => {
             const message = document.getElementById('sseMessage').value;
             const interval = document.getElementById('sseInterval').value;
-            const sseUrl = ` + "`http://${window.location.host}/sse?message=${encodeURIComponent(message)}&sseInterval=${encodeURIComponent(interval)}`" + `;
+            const sseUrl = ` + "`${window.location.protocol}//${window.location.host}/sse?message=${encodeURIComponent(message)}&sseInterval=${encodeURIComponent(interval)}`" + `;
 
             document.getElementById('sseStatus').textContent = 'Connecting...';
             document.getElementById('sseStatus').className = 'status connecting';

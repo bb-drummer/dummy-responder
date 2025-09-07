@@ -125,6 +125,12 @@ test:
 	@echo "Running Unit Tests..."
 	go test -v ./...
 
+# create certificates for localhost and other dev domains
+# requires mkcert:
+# @see https://github.com/FiloSottile/mkcert
+cert:
+	rm -rf .cert && mkdir -p .cert && mkcert -key-file ./.cert/key.pem -cert-file ./.cert/cert.pem "localhost" "host.docker.internal" "responder.bjoernbartels.tech" "api.responder.bjoernbartels.tech" "responder-local.bjoernbartels.tech" "api-local.responder.bjoernbartels.tech"
+
 # Cleanup
 clean:
 	rm -f dummy-responder
