@@ -155,23 +155,55 @@ func setupRoutes(config *types.ServerConfig) {
 
 // printStartupInfo displays configuration and endpoint information
 func printStartupInfo(config *types.ServerConfig) {
+	var httpProtocol string = "http"
+	if config.HTTPS.Enabled {
+		httpProtocol = "https"
+	}
+	var wsProtocol string = "ws"
+	if config.HTTPS.Enabled {
+		wsProtocol = "wss"
+	}
+
 	fmt.Printf("🤖 Dummy Responder starting with configuration:\n")
 	fmt.Printf("   📡 Server: %s:%s\n", config.Server.Host, config.Server.Port)
 	fmt.Printf("   📝 Log level: %s\n", config.Logging.Level)
 	fmt.Printf("   🔗 Max connections: %d\n", config.Server.MaxConnections)
+	if config.HTTPS.Enabled {
+		fmt.Printf("   🔒 HTTPS: Enabled (Cert: %s, Key: %s)\n", config.HTTPS.CertFile, config.HTTPS.KeyFile)
+	} else {
+		fmt.Printf("   🔒 HTTPS: Disabled\n")
+	}
+	fmt.Printf("   ⚙️  Defaults: Code=%d, Msg=\"%s\", Type=%s, Delay=%s, FailureRate=%.2f, FailureCode=%d\n",
+		config.Defaults.ResponseCode, config.Defaults.Message, config.Defaults.ContentType,
+		config.Defaults.Delay, config.Defaults.FailureRate, config.Defaults.FailureCode)
+	fmt.Printf("   🌐 WebSocket: Enabled=%t, MsgDelay=%s, MaxClients=%d, PingInterval=%s, Echo=%t, Broadcast=%t\n",
+		config.WebSocket.Enabled, config.WebSocket.MessageDelay,
+		config.WebSocket.MaxClients, config.WebSocket.PingInterval,
+		config.WebSocket.EnableEcho, config.WebSocket.EnableBroadcast)
+	fmt.Printf("   📡 SSE: Enabled=%t, EventDelay=%s, MaxClients=%d, KeepAlive=%s, AutoEvents=%t\n",
+		config.SSE.Enabled, config.SSE.EventDelay,
+		config.SSE.MaxClients, config.SSE.KeepAlive, config.SSE.EnableEvents)
+	fmt.Println()
+	fmt.Printf("🚀 Server is running! Access the following endpoints:\n\n")
 
-	fmt.Printf("📖 Usage: http://localhost:%s/?responseCode=200&failureRate=0.1&responseTime=500ms\n", config.Server.Port)
-	fmt.Printf("🔗 Example: http://localhost:%s/?responseCode=random&failureRate=0.2&responseTime=random\n", config.Server.Port)
-	fmt.Printf("🌐 WebSocket: ws://localhost:%s/ws?wsInterval=2s&message=Hello\n", config.Server.Port)
-	fmt.Printf("📡 SSE: http://localhost:%s/sse?sseInterval=1s&message=Event\n", config.Server.Port)
-	fmt.Printf("🧪 Test Page: http://localhost:%s/test\n", config.Server.Port)
-	fmt.Printf("📚 API Docs: http://localhost:%s/swagger/\n", config.Server.Port)
-	fmt.Printf("⚙️  Config: http://localhost:%s/config\n", config.Server.Port)
+	fmt.Printf("📖 Usage: %s://localhost:%s/?responseCode=200&failureRate=0.1&responseTime=500ms\n", httpProtocol, config.Server.Port)
+	fmt.Printf("🔗 Example: %s://localhost:%s/?responseCode=random&failureRate=0.2&responseTime=random\n", httpProtocol, config.Server.Port)
+	fmt.Printf("🌐 WebSocket: %s://localhost:%s/ws?wsInterval=2s&message=Hello\n", wsProtocol, config.Server.Port)
+	fmt.Printf("📡 SSE: %s://localhost:%s/sse?sseInterval=1s&message=Event\n", httpProtocol, config.Server.Port)
+	fmt.Printf("🧪 Test Page: %s://localhost:%s/test\n", httpProtocol, config.Server.Port)
+	fmt.Printf("📚 API Docs: %s://localhost:%s/swagger/\n", httpProtocol, config.Server.Port)
+	fmt.Printf("⚙️  Config: %s://localhost:%s/config\n", httpProtocol, config.Server.Port)
 }
 
 // startServer starts the HTTP server with the given configuration
 func startServer(config *types.ServerConfig) {
 	serverAddr := ":" + config.Server.Port
 	log.Printf("🚀 Starting server on %s", serverAddr)
+	if config.HTTPS.Enabled {
+		log.Printf("🔒 HTTPS enabled with cert: %s and key: %s", config.HTTPS.CertFile, config.HTTPS.KeyFile)
+		log.Fatal(http.ListenAndServeTLS(serverAddr, config.HTTPS.CertFile, config.HTTPS.KeyFile, nil))
+		return
+	}
+	// Default to HTTP if HTTPS is not enabled
 	log.Fatal(http.ListenAndServe(serverAddr, nil))
 }
