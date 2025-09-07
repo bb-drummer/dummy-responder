@@ -9,6 +9,10 @@ server:
     writeTimeout: 30
     maxConnections: 1000
     enableProfiling: false
+https:
+    enabled: true
+    certFile: ./.cert/cert.pem
+    keyFile: ./.cert/key.pem
 defaults:
     responseCode: 200
     message: Hello, World!
