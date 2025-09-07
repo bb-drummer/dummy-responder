@@ -51,7 +51,7 @@ stages:
     - docker-runner
 
 .build-env2-template: &build-env2-job
-  image: node:20-alpine
+  image: node:24-alpine
   tags:
     - docker-runner
 

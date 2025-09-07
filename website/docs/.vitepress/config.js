@@ -24,7 +24,8 @@ export default withMermaid({
       { text: 'User Guide', link: '/user-guide' },
       { text: 'Documentation', link: '/arc42' },
       { text: 'Developer Guide', link: '/developer-guide' },
-      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' }
+      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' },
+      { text: '@GitLab', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' }
     ],
     sidebar: [
       {
