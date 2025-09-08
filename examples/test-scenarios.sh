@@ -62,6 +62,33 @@ echo "🔟 Testing timeout handling (should timeout after 1s):"
 timeout 1 curl "http://localhost:8080/?responseTime=5s" || echo "Request timed out as expected"
 echo ""
 
+echo "1️⃣1️⃣ Testing request headers capture:"
+curl -s "http://localhost:8080/?message=Headers%20Test" \
+  -H "Authorization: Bearer token123" \
+  -H "X-API-Key: secret-key" \
+  -H "User-Agent: TestClient/1.0" | jq '.requestInfo.headers'
+echo ""
+
+echo "1️⃣2️⃣ Testing JSON body capture:"
+curl -s -X POST "http://localhost:8080/?message=JSON%20Test" \
+  -H "Content-Type: application/json" \
+  -H "X-Request-ID: test-123" \
+  -d '{"user": "john", "action": "login", "metadata": {"ip": "192.168.1.1", "device": "mobile"}}' | jq '.requestInfo'
+echo ""
+
+echo "1️⃣3️⃣ Testing plain text body capture:"
+curl -s -X POST "http://localhost:8080/?message=Text%20Test" \
+  -H "Content-Type: text/plain" \
+  -H "X-Source: test-script" \
+  -d "This is plain text content for testing" | jq '.requestInfo.body'
+echo ""
+
+echo "1️⃣4️⃣ Testing invalid JSON handling:"
+curl -s -X POST "http://localhost:8080/?message=Invalid%20JSON" \
+  -H "Content-Type: application/json" \
+  -d '{"invalid": json, "missing": quote}' | jq '.requestInfo.body'
+echo ""
+
 echo "✅ Examples completed!"
 echo ""
 echo "💡 Try your own combinations:"

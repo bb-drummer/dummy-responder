@@ -78,12 +78,29 @@ type Config struct {
 	SSEInterval  string  `json:"sseInterval" example:"3s" description:"SSE event interval"`
 }
 
+// RequestInfo represents comprehensive information about the incoming request
+type RequestInfo struct {
+	Method        string                 `json:"method" example:"GET" description:"HTTP method"`
+	Path          string                 `json:"path" example:"/api/test" description:"Request path"`
+	UserAgent     string                 `json:"userAgent" example:"curl/7.68.0" description:"User agent string"`
+	ClientIP      string                 `json:"clientIP" example:"192.168.1.100" description:"Client IP address"`
+	RemoteAddr    string                 `json:"remoteAddr" example:"192.168.1.100:12345" description:"Remote address"`
+	Query         string                 `json:"query" example:"param1=value1&param2=value2" description:"Query string"`
+	XForwardedFor string                 `json:"xForwardedFor" example:"203.0.113.1" description:"X-Forwarded-For header"`
+	XRealIP       string                 `json:"xRealIP" example:"203.0.113.1" description:"X-Real-IP header"`
+	Host          string                 `json:"host" example:"api.example.com" description:"Host header"`
+	Headers       map[string]interface{} `json:"headers" description:"All request headers"`
+	Body          interface{}            `json:"body" description:"Request body (parsed as JSON if valid, otherwise as string)"`
+	ContentLength int64                  `json:"contentLength" example:"1024" description:"Content length in bytes"`
+	ContentType   string                 `json:"contentType" example:"application/json" description:"Request content type"`
+}
+
 // Response represents the standard HTTP response format
 type Response struct {
-	Message     string            `json:"message" example:"Hello World" description:"Response message"`
-	RequestInfo map[string]string `json:"requestInfo" description:"Information about the request"`
-	Timestamp   time.Time         `json:"timestamp" example:"2025-08-30T09:17:30Z" description:"Response timestamp"`
-	Config      Config            `json:"config" description:"Configuration used for this response"`
+	Message     string      `json:"message" example:"Hello World" description:"Response message"`
+	RequestInfo RequestInfo `json:"requestInfo" description:"Comprehensive information about the request"`
+	Timestamp   time.Time   `json:"timestamp" example:"2025-08-30T09:17:30Z" description:"Response timestamp"`
+	Config      Config      `json:"config" description:"Configuration used for this response"`
 }
 
 // HealthResponse represents the health check response
