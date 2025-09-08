@@ -34,6 +34,8 @@ import (
 	_ "gitlab.bjoernbartels.earth/devops/dummy-responder/docs" // This line is necessary for go-swagger to find your docs!
 )
 
+const VERSION = "<VERSION>"
+
 // main starts the dummy responder HTTP service with configurable behavior.
 //
 // @contact.name	API Support
@@ -75,11 +77,17 @@ func parseCommandLineAndConfig() (*types.ServerConfig, bool) {
 		port       = flag.String("port", "", "Port to listen on (overrides config file and environment)")
 		configFile = flag.String("config", types.DefaultConfigFile, "Path to configuration file")
 		help       = flag.Bool("help", false, "Show help message")
+		version    = flag.Bool("version", false, "Show version information")
 		genConfig  = flag.Bool("gen-config", false, "Generate example configuration file")
 	)
 
 	flag.Usage = createUsageFunc()
 	flag.Parse()
+
+	if *version {
+		fmt.Printf("%s\n", VERSION)
+		return nil, true
+	}
 
 	if *help {
 		flag.Usage()
