@@ -21,6 +21,11 @@ func LoadDefaultConfig() *types.ServerConfig {
 			MaxConnections:  1000,
 			EnableProfiling: false,
 		},
+		HTTPS: types.HTTPS{
+			Enabled:  false,
+			CertFile: "./certs/cert.pem",
+			KeyFile:  "./certs/key.pem",
+		},
 		Defaults: types.DefaultSettings{
 			ResponseCode: types.DefaultResponseCode,
 			Message:      "Hello, World!",

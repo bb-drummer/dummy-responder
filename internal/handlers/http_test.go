@@ -128,12 +128,12 @@ func TestHandleRequest_BasicGET(t *testing.T) {
 	}
 
 	// Check request info
-	if response.RequestInfo["method"] != "GET" {
-		t.Errorf("expected method GET, got %s", response.RequestInfo["method"])
+	if response.RequestInfo.Method != "GET" {
+		t.Errorf("expected method GET, got %s", response.RequestInfo.Method)
 	}
 
-	if response.RequestInfo["path"] != "/" {
-		t.Errorf("expected path /, got %s", response.RequestInfo["path"])
+	if response.RequestInfo.Path != "/" {
+		t.Errorf("expected path /, got %s", response.RequestInfo.Path)
 	}
 }
 
@@ -271,8 +271,8 @@ func TestHandleRequest_Methods(t *testing.T) {
 				t.Fatalf("failed to decode response for %s: %v", method, err)
 			}
 
-			if response.RequestInfo["method"] != method {
-				t.Errorf("expected method %s in request info, got %s", method, response.RequestInfo["method"])
+			if response.RequestInfo.Method != method {
+				t.Errorf("expected method %s in request info, got %s", method, response.RequestInfo.Method)
 			}
 		})
 	}
@@ -294,8 +294,15 @@ func TestHandleRequest_WithHeaders(t *testing.T) {
 	}
 
 	// Check that user agent is captured
-	if response.RequestInfo["userAgent"] != "Test-Agent" {
-		t.Errorf("expected user agent 'Test-Agent', got %s", response.RequestInfo["userAgent"])
+	if response.RequestInfo.UserAgent != "Test-Agent" {
+		t.Errorf("expected user agent 'Test-Agent', got %s", response.RequestInfo.UserAgent)
+	}
+
+	// Check that custom headers are captured
+	if customHeader, exists := response.RequestInfo.Headers["X-Custom-Header"]; !exists {
+		t.Error("expected X-Custom-Header to be captured in headers")
+	} else if customHeader != "custom-value" {
+		t.Errorf("expected X-Custom-Header value 'custom-value', got %v", customHeader)
 	}
 }
 
@@ -320,5 +327,103 @@ func TestHandleRequest_ResponseTime(t *testing.T) {
 	// Check that response time config is preserved
 	if response.Config.ResponseTime != "1ms" {
 		t.Errorf("expected response time '1ms', got %s", response.Config.ResponseTime)
+	}
+}
+
+func TestHandleRequest_WithJSONBody(t *testing.T) {
+	// Test with JSON body
+	jsonBody := `{"name": "test", "value": 123, "nested": {"key": "value"}}`
+	req := httptest.NewRequest("POST", "/", strings.NewReader(jsonBody))
+	req.Header.Set("Content-Type", "application/json")
+
+	w := httptest.NewRecorder()
+
+	HandleRequest(w, req)
+
+	// Parse response
+	var response types.Response
+	if err := json.NewDecoder(w.Body).Decode(&response); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+
+	// Check that content type is captured
+	if response.RequestInfo.ContentType != "application/json" {
+		t.Errorf("expected content type 'application/json', got %s", response.RequestInfo.ContentType)
+	}
+
+	// Check that body is parsed as JSON
+	if response.RequestInfo.Body == nil {
+		t.Fatal("expected body to be captured")
+	}
+
+	bodyMap, ok := response.RequestInfo.Body.(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected body to be parsed as JSON object, got %T", response.RequestInfo.Body)
+	}
+
+	if bodyMap["name"] != "test" {
+		t.Errorf("expected name 'test', got %v", bodyMap["name"])
+	}
+
+	if bodyMap["value"] != float64(123) { // JSON numbers are float64
+		t.Errorf("expected value 123, got %v", bodyMap["value"])
+	}
+
+	nested, ok := bodyMap["nested"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected nested to be an object, got %T", bodyMap["nested"])
+	}
+
+	if nested["key"] != "value" {
+		t.Errorf("expected nested key 'value', got %v", nested["key"])
+	}
+}
+
+func TestHandleRequest_WithTextBody(t *testing.T) {
+	// Test with plain text body
+	textBody := "This is plain text content"
+	req := httptest.NewRequest("POST", "/", strings.NewReader(textBody))
+	req.Header.Set("Content-Type", "text/plain")
+
+	w := httptest.NewRecorder()
+
+	HandleRequest(w, req)
+
+	// Parse response
+	var response types.Response
+	if err := json.NewDecoder(w.Body).Decode(&response); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+
+	// Check that content type is captured
+	if response.RequestInfo.ContentType != "text/plain" {
+		t.Errorf("expected content type 'text/plain', got %s", response.RequestInfo.ContentType)
+	}
+
+	// Check that body is stored as string
+	if response.RequestInfo.Body != textBody {
+		t.Errorf("expected body '%s', got %v", textBody, response.RequestInfo.Body)
+	}
+}
+
+func TestHandleRequest_WithInvalidJSON(t *testing.T) {
+	// Test with invalid JSON body
+	invalidJSON := `{"name": "test", "value": 123,}`
+	req := httptest.NewRequest("POST", "/", strings.NewReader(invalidJSON))
+	req.Header.Set("Content-Type", "application/json")
+
+	w := httptest.NewRecorder()
+
+	HandleRequest(w, req)
+
+	// Parse response
+	var response types.Response
+	if err := json.NewDecoder(w.Body).Decode(&response); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+
+	// Check that body is stored as string when JSON parsing fails
+	if response.RequestInfo.Body != invalidJSON {
+		t.Errorf("expected body to be stored as string when JSON is invalid, got %v", response.RequestInfo.Body)
 	}
 }
