@@ -16,11 +16,14 @@ hero:
       text: Live API
       link: https://api.responder.bjoernbartels.tech/
     - theme: alt
-      text: View API Docs
+      text: API Docs
       link: https://api.responder.bjoernbartels.tech/swagger/
     - theme: alt
-      text: Developer Guide
+      text: Developer
       link: /developer-guide
+    - theme: alt
+      text: '@GitLab'
+      link: https://gitlab.bjoernbartels.earth/devops/dummy-responder
 
 features:
   - icon: 🚀

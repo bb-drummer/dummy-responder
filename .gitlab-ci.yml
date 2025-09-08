@@ -51,7 +51,7 @@ stages:
     - docker-runner
 
 .build-env2-template: &build-env2-job
-  image: node:20-alpine
+  image: node:24-alpine
   tags:
     - docker-runner
 
@@ -178,12 +178,13 @@ responder-build:
     BUILD_INFO_FILE: ./build.txt
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh
+    - apk add --update --no-cache alpine-sdk git openssh sed
     - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
     - make ci-docs
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     - make build
     # create build info file
     - echo -e "LABEL=`cat ${BUILD_LABEL_TMPFILE}`" > ${BUILD_INFO_FILE}
@@ -215,11 +216,12 @@ website-build:
     BUILD_INFO_FILE: ./dist/build.txt
   before_script:
     # config git
-    - apk add --update --no-cache alpine-sdk git openssh
+    - apk add --update --no-cache alpine-sdk git openssh sed
     - git config --global url."git- gitlab.bjoernbartels.earth:devops".insteadof "https://gitlab.bjoernbartels.earth/devops"
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # build
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     - cd website
     - rm -rf node_modules; rm -rf package-lock.json;
     - npm install
@@ -257,37 +259,7 @@ responder-test-e2e:
     - export GIT_COMMIT_HASH="${CI_COMMIT_SHA}";
   script:
     # E2E tests
-    # - echo "Testing configuration system..."
-    # - ./examples/test-configuration.sh
-    # - echo "Starting dummy-responder in the background..."
-    # - ./dummy-responder &
-    # - sleep 2
-    # - echo "Testing basic functionality..."
-    # - curl -vvv -s "http://localhost:8080/health" | jq .
-    # - echo "\nTesting random response code..."
-    # - curl -vvv -s "http://localhost:8080/?responseCode=random&message=Hello" | jq .
-    # - echo "\nTesting delay..."
-    # - time curl -vvv -s "http://localhost:8080/?responseTime=1s&message=Delayed" | jq .
-    # - echo "Stopping dummy-responder..."
-    # - pkill dummy-responder
-    # - sleep 2
-    # - echo "Testing WebSocket and SSE functionality..."
-    # - ./dummy-responder &
-    # - sleep 2
-    # - ./examples/test-realtime.sh
-    # - pkill dummy-responder
-    # - echo "Testing WebSocket and SSE functionality..."
-    # - ./dummy-responder &
-    # - sleep 2
-    # - ./examples/test-scenarios.sh
-    # - pkill dummy-responder
-    # - sleep 2
-    # - echo "Testing SSE (Server-Sent Events) for 5 seconds..."
-    # - ./dummy-responder &
-    # - sleep 2
-    # - timeout 5s curl -N "http://localhost:8080/sse?sseInterval=1s&message=Test%20SSE" || echo "SSE test completed"
-    # - pkill dummy-responder
-    # - sleep 2
+    - rm config.yml && cp config.example.yml config.yml
     - make test-e2e
   artifacts:
     paths:
@@ -305,6 +277,7 @@ docker-release:
     - responder-test-e2e
     - website-build
   script:
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
@@ -331,6 +304,7 @@ docker-manual:
     - responder-test-e2e
     - website-build
   script:
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     # build docker image and tag with version
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .
@@ -354,6 +328,7 @@ docker-dev:
     - responder-test-e2e
     - website-build
   script:
+    - if [ -z "${CI_COMMIT_TAG}" ]; then make version-commit; else make version-tag; fi
     # build docker feature image
     - docker login -u "${CI_DOCKER_USERNAME}" -p "${CI_DOCKER_TOKEN}"
     - docker build --target=default --no-cache --build-arg ARTIFACT_DIR=${BUILD_TARGET} -t bbdrummer/${PROJECTNAME}:${CI_COMMIT_SHA} .

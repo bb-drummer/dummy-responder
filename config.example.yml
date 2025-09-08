@@ -1,0 +1,41 @@
+# Dummy Responder Configuration File
+# This is an example configuration with all available options
+# Uncomment and modify values as needed
+
+server:
+    port: "8080"
+    host: 0.0.0.0
+    readTimeout: 30
+    writeTimeout: 30
+    maxConnections: 1000
+    enableProfiling: false
+https:
+    enabled: false
+    certFile: ./.cert/cert.pem
+    keyFile: ./.cert/key.pem
+defaults:
+    responseCode: 200
+    message: Hello, World!
+    contentType: text/plain
+    delay: 0s
+    failureRate: 0
+    failureCode: 500
+websocket:
+    enabled: true
+    messageDelay: 5s
+    maxClients: 100
+    pingInterval: 30s
+    enableEcho: true
+    enableBroadcast: true
+sse:
+    enabled: true
+    eventDelay: 3s
+    maxClients: 100
+    keepAlive: 30s
+    enableEvents: true
+logging:
+    level: INFO
+    format: text
+    timestamp: true
+    requestLog: true
+    colorOutput: true

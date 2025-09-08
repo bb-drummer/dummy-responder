@@ -17,14 +17,15 @@ export default withMermaid({
       provider: 'local'
     },
     footer: {
-      message: 'Released under the MIT License... (see LICENSE.md)',
-      copyright: 'Copyright © 2025 [bjoernbartels.earth]'
+      message: 'Version: <VERSION> - Released under the MIT License... (see LICENSE.md)',
+      copyright: `Copyright © ${new Date().getFullYear()} [bjoernbartels.earth]`
     },
     nav: [
       { text: 'User Guide', link: '/user-guide' },
       { text: 'Documentation', link: '/arc42' },
       { text: 'Developer Guide', link: '/developer-guide' },
-      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' }
+      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' },
+      { text: '@GitLab', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' }
     ],
     sidebar: [
       {

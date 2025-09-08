@@ -42,9 +42,9 @@ help: build
 clean-deps:
 	go mod tidy
 
-server-dev:
+run-dev:
 	go install github.com/mitranim/gow@latest
-	DEBUG=1 gow -c run -ldflags "-X 'gitlab.bjoernbartels.earth/devops/dummy-responder/cli.GitCommit=dev'" main.go
+	DEBUG=1 gow -c run -ldflags "-X 'gitlab.bjoernbartels.earth/devops/dummy-responder/cli.GitCommit=dev'" ./cmd/dummy-responder/main.go
 
 # API Documentation with Swagger
 ci-docs:
@@ -124,6 +124,23 @@ test-e2e:
 test:
 	@echo "Running Unit Tests..."
 	go test -v ./...
+
+# update version info in source files
+version-tag:
+	@echo "Dummy Responder Version: $(shell git describe --tags --always)"
+	@sed -i 's/<VERSION>/$(shell git tag | tail -n 1)/g' ./cmd/dummy-responder/main.go
+	@sed -i 's/<VERSION>/$(shell git tag | tail -n 1)/g' ./website/docs/.vitepress/config.js
+
+version-commit:
+	@echo "Embedding Git Commit Hash: $(shell git rev-parse --short HEAD)"
+	@sed -i 's/<VERSION>/$(shell git tag | tail -n 1)-$(shell git rev-parse --short HEAD)/g' ./cmd/dummy-responder/main.go
+	@sed -i 's/<VERSION>/$(shell git tag | tail -n 1)-$(shell git rev-parse --short HEAD)/g' ./website/docs/.vitepress/config.js
+
+# create certificates for localhost and other dev domains
+# requires mkcert:
+# @see https://github.com/FiloSottile/mkcert
+cert:
+	rm -rf .cert && mkdir -p .cert && mkcert -key-file ./.cert/key.pem -cert-file ./.cert/cert.pem "localhost" "host.docker.internal" "responder.bjoernbartels.tech" "api.responder.bjoernbartels.tech" "responder-local.bjoernbartels.tech" "api-local.responder.bjoernbartels.tech"
 
 # Cleanup
 clean:

@@ -585,6 +585,23 @@ const docTemplate = `{
                 }
             }
         },
+        "types.HTTPS": {
+            "type": "object",
+            "properties": {
+                "certFile": {
+                    "type": "string",
+                    "example": "./certs/cert.pem"
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "keyFile": {
+                    "type": "string",
+                    "example": "./certs/key.pem"
+                }
+            }
+        },
         "types.HealthResponse": {
             "type": "object",
             "properties": {
@@ -627,6 +644,60 @@ const docTemplate = `{
                 }
             }
         },
+        "types.RequestInfo": {
+            "type": "object",
+            "properties": {
+                "body": {},
+                "clientIP": {
+                    "type": "string",
+                    "example": "192.168.1.100"
+                },
+                "contentLength": {
+                    "type": "integer",
+                    "example": 1024
+                },
+                "contentType": {
+                    "type": "string",
+                    "example": "application/json"
+                },
+                "headers": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "host": {
+                    "type": "string",
+                    "example": "api.example.com"
+                },
+                "method": {
+                    "type": "string",
+                    "example": "GET"
+                },
+                "path": {
+                    "type": "string",
+                    "example": "/api/test"
+                },
+                "query": {
+                    "type": "string",
+                    "example": "param1=value1\u0026param2=value2"
+                },
+                "remoteAddr": {
+                    "type": "string",
+                    "example": "192.168.1.100:12345"
+                },
+                "userAgent": {
+                    "type": "string",
+                    "example": "curl/7.68.0"
+                },
+                "xForwardedFor": {
+                    "type": "string",
+                    "example": "203.0.113.1"
+                },
+                "xRealIP": {
+                    "type": "string",
+                    "example": "203.0.113.1"
+                }
+            }
+        },
         "types.Response": {
             "type": "object",
             "properties": {
@@ -638,10 +709,7 @@ const docTemplate = `{
                     "example": "Hello World"
                 },
                 "requestInfo": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
+                    "$ref": "#/definitions/types.RequestInfo"
                 },
                 "timestamp": {
                     "type": "string",
@@ -704,6 +772,9 @@ const docTemplate = `{
             "properties": {
                 "defaults": {
                     "$ref": "#/definitions/types.DefaultSettings"
+                },
+                "https": {
+                    "$ref": "#/definitions/types.HTTPS"
                 },
                 "logging": {
                     "$ref": "#/definitions/types.LoggingSettings"
