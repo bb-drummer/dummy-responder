@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -131,21 +132,53 @@ func parseConfig(r *http.Request) types.Config {
 
 // buildResponse creates the standard response structure
 func buildResponse(r *http.Request, config types.Config) types.Response {
+	// Extract all headers
+	headers := make(map[string]interface{})
+	for name, values := range r.Header {
+		if len(values) == 1 {
+			headers[name] = values[0]
+		} else {
+			headers[name] = values
+		}
+	}
+
+	// Extract request body
+	var body interface{}
+	if r.Body != nil {
+		bodyBytes, err := io.ReadAll(r.Body)
+		if err == nil && len(bodyBytes) > 0 {
+			// Try to parse as JSON first
+			var jsonBody interface{}
+			if err := json.Unmarshal(bodyBytes, &jsonBody); err == nil {
+				body = jsonBody
+			} else {
+				// If not valid JSON, store as string
+				body = string(bodyBytes)
+			}
+		}
+	}
+
+	requestInfo := types.RequestInfo{
+		Method:        r.Method,
+		Path:          r.URL.Path,
+		UserAgent:     r.UserAgent(),
+		ClientIP:      utils.GetClientIP(r),
+		RemoteAddr:    r.RemoteAddr,
+		Query:         r.URL.RawQuery,
+		XForwardedFor: r.Header.Get("X-Forwarded-For"),
+		XRealIP:       r.Header.Get("X-Real-IP"),
+		Host:          r.Host,
+		Headers:       headers,
+		Body:          body,
+		ContentLength: r.ContentLength,
+		ContentType:   r.Header.Get("Content-Type"),
+	}
+
 	return types.Response{
-		Message: config.Message,
-		RequestInfo: map[string]string{
-			"method":        r.Method,
-			"path":          r.URL.Path,
-			"userAgent":     r.UserAgent(),
-			"clientIP":      utils.GetClientIP(r),
-			"remoteAddr":    r.RemoteAddr,
-			"query":         r.URL.RawQuery,
-			"xForwardedFor": r.Header.Get("X-Forwarded-For"),
-			"xRealIP":       r.Header.Get("X-Real-IP"),
-			"host":          r.Host,
-		},
-		Timestamp: time.Now(),
-		Config:    config,
+		Message:     config.Message,
+		RequestInfo: requestInfo,
+		Timestamp:   time.Now(),
+		Config:      config,
 	}
 }
 
@@ -182,13 +215,34 @@ func sendResponse(w http.ResponseWriter, response types.Response, config types.C
 func sendHTMLResponse(w http.ResponseWriter, response types.Response, responseCode int) {
 	fmt.Fprintf(w, `
 		<html>
+			<head>
+				<title>🤖 Dummy Responder</title>
+				<style>
+					body { font-family: Arial, sans-serif; margin: 40px; }
+					pre { background-color: #f5f5f5; padding: 15px; border-radius: 5px; overflow-x: auto; }
+					.section { margin: 20px 0; }
+				</style>
+			</head>
 			<body>
 				<h1>🤖 Dummy Responder</h1>
-				<p><strong>Message:</strong> %s</p>
-				<p><strong>Response Code:</strong> %d</p>
-				<p><strong>Timestamp:</strong> %s</p>
-				<pre>%s</pre>
+				<div class="section">
+					<p><strong>Message:</strong> %s</p>
+					<p><strong>Response Code:</strong> %d</p>
+					<p><strong>Timestamp:</strong> %s</p>
+				</div>
+				<div class="section">
+					<h3>Request Information</h3>
+					<p><strong>Method:</strong> %s | <strong>Path:</strong> %s</p>
+					<p><strong>Client IP:</strong> %s | <strong>User Agent:</strong> %s</p>
+				</div>
+				<div class="section">
+					<h3>Full Response JSON</h3>
+					<pre>%s</pre>
+				</div>
 			</body>
 		</html>
-	`, response.Message, responseCode, response.Timestamp.Format(time.RFC3339), utils.PrettyJSON(response))
+	`, response.Message, responseCode, response.Timestamp.Format(time.RFC3339),
+		response.RequestInfo.Method, response.RequestInfo.Path,
+		response.RequestInfo.ClientIP, response.RequestInfo.UserAgent,
+		utils.PrettyJSON(response))
 }

@@ -45,6 +45,18 @@ definitions:
         example: 200
         type: integer
     type: object
+  types.HTTPS:
+    properties:
+      certFile:
+        example: ./certs/cert.pem
+        type: string
+      enabled:
+        example: false
+        type: boolean
+      keyFile:
+        example: ./certs/key.pem
+        type: string
+    type: object
   types.HealthResponse:
     properties:
       service:
@@ -75,6 +87,46 @@ definitions:
         example: true
         type: boolean
     type: object
+  types.RequestInfo:
+    properties:
+      body: {}
+      clientIP:
+        example: 192.168.1.100
+        type: string
+      contentLength:
+        example: 1024
+        type: integer
+      contentType:
+        example: application/json
+        type: string
+      headers:
+        additionalProperties: true
+        type: object
+      host:
+        example: api.example.com
+        type: string
+      method:
+        example: GET
+        type: string
+      path:
+        example: /api/test
+        type: string
+      query:
+        example: param1=value1&param2=value2
+        type: string
+      remoteAddr:
+        example: 192.168.1.100:12345
+        type: string
+      userAgent:
+        example: curl/7.68.0
+        type: string
+      xForwardedFor:
+        example: 203.0.113.1
+        type: string
+      xRealIP:
+        example: 203.0.113.1
+        type: string
+    type: object
   types.Response:
     properties:
       config:
@@ -83,9 +135,7 @@ definitions:
         example: Hello World
         type: string
       requestInfo:
-        additionalProperties:
-          type: string
-        type: object
+        $ref: '#/definitions/types.RequestInfo'
       timestamp:
         example: "2025-08-30T09:17:30Z"
         type: string
@@ -130,6 +180,8 @@ definitions:
     properties:
       defaults:
         $ref: '#/definitions/types.DefaultSettings'
+      https:
+        $ref: '#/definitions/types.HTTPS'
       logging:
         $ref: '#/definitions/types.LoggingSettings'
       server:
