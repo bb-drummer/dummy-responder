@@ -80,25 +80,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -158,25 +158,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -236,25 +236,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -314,25 +314,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successful response",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "400": {
                         "description": "Bad request (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "404": {
                         "description": "Not found (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     },
                     "500": {
                         "description": "Server error (if configured)",
                         "schema": {
-                            "$ref": "#/definitions/main.Response"
+                            "$ref": "#/definitions/types.Response"
                         }
                     }
                 }
@@ -352,7 +352,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Current configuration",
                         "schema": {
-                            "$ref": "#/definitions/main.ServerConfig"
+                            "$ref": "#/definitions/types.ServerConfig"
                         }
                     }
                 }
@@ -391,7 +391,7 @@ const docTemplate = `{
                     "200": {
                         "description": "SSE stream established",
                         "schema": {
-                            "$ref": "#/definitions/main.SSEEvent"
+                            "$ref": "#/definitions/types.SSEEvent"
                         }
                     }
                 }
@@ -414,7 +414,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/main.HealthResponse"
+                            "$ref": "#/definitions/types.HealthResponse"
                         }
                     }
                 }
@@ -453,7 +453,7 @@ const docTemplate = `{
                     "200": {
                         "description": "SSE stream established",
                         "schema": {
-                            "$ref": "#/definitions/main.SSEEvent"
+                            "$ref": "#/definitions/types.SSEEvent"
                         }
                     }
                 }
@@ -515,7 +515,7 @@ const docTemplate = `{
                     "101": {
                         "description": "WebSocket connection established",
                         "schema": {
-                            "$ref": "#/definitions/main.WebSocketMessage"
+                            "$ref": "#/definitions/types.WebSocketMessage"
                         }
                     }
                 }
@@ -523,7 +523,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "main.Config": {
+        "types.Config": {
             "type": "object",
             "properties": {
                 "contentType": {
@@ -556,7 +556,7 @@ const docTemplate = `{
                 }
             }
         },
-        "main.DefaultSettings": {
+        "types.DefaultSettings": {
             "type": "object",
             "properties": {
                 "contentType": {
@@ -585,7 +585,24 @@ const docTemplate = `{
                 }
             }
         },
-        "main.HealthResponse": {
+        "types.HTTPS": {
+            "type": "object",
+            "properties": {
+                "certFile": {
+                    "type": "string",
+                    "example": "./certs/cert.pem"
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "keyFile": {
+                    "type": "string",
+                    "example": "./certs/key.pem"
+                }
+            }
+        },
+        "types.HealthResponse": {
             "type": "object",
             "properties": {
                 "service": {
@@ -602,7 +619,7 @@ const docTemplate = `{
                 }
             }
         },
-        "main.LoggingSettings": {
+        "types.LoggingSettings": {
             "type": "object",
             "properties": {
                 "colorOutput": {
@@ -627,21 +644,72 @@ const docTemplate = `{
                 }
             }
         },
-        "main.Response": {
+        "types.RequestInfo": {
+            "type": "object",
+            "properties": {
+                "body": {},
+                "clientIP": {
+                    "type": "string",
+                    "example": "192.168.1.100"
+                },
+                "contentLength": {
+                    "type": "integer",
+                    "example": 1024
+                },
+                "contentType": {
+                    "type": "string",
+                    "example": "application/json"
+                },
+                "headers": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "host": {
+                    "type": "string",
+                    "example": "api.example.com"
+                },
+                "method": {
+                    "type": "string",
+                    "example": "GET"
+                },
+                "path": {
+                    "type": "string",
+                    "example": "/api/test"
+                },
+                "query": {
+                    "type": "string",
+                    "example": "param1=value1\u0026param2=value2"
+                },
+                "remoteAddr": {
+                    "type": "string",
+                    "example": "192.168.1.100:12345"
+                },
+                "userAgent": {
+                    "type": "string",
+                    "example": "curl/7.68.0"
+                },
+                "xForwardedFor": {
+                    "type": "string",
+                    "example": "203.0.113.1"
+                },
+                "xRealIP": {
+                    "type": "string",
+                    "example": "203.0.113.1"
+                }
+            }
+        },
+        "types.Response": {
             "type": "object",
             "properties": {
                 "config": {
-                    "$ref": "#/definitions/main.Config"
+                    "$ref": "#/definitions/types.Config"
                 },
                 "message": {
                     "type": "string",
                     "example": "Hello World"
                 },
                 "requestInfo": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
+                    "$ref": "#/definitions/types.RequestInfo"
                 },
                 "timestamp": {
                     "type": "string",
@@ -649,7 +717,7 @@ const docTemplate = `{
                 }
             }
         },
-        "main.SSEEvent": {
+        "types.SSEEvent": {
             "type": "object",
             "properties": {
                 "counter": {
@@ -674,7 +742,7 @@ const docTemplate = `{
                 }
             }
         },
-        "main.SSESettings": {
+        "types.SSESettings": {
             "type": "object",
             "properties": {
                 "enableEvents": {
@@ -699,27 +767,30 @@ const docTemplate = `{
                 }
             }
         },
-        "main.ServerConfig": {
+        "types.ServerConfig": {
             "type": "object",
             "properties": {
                 "defaults": {
-                    "$ref": "#/definitions/main.DefaultSettings"
+                    "$ref": "#/definitions/types.DefaultSettings"
+                },
+                "https": {
+                    "$ref": "#/definitions/types.HTTPS"
                 },
                 "logging": {
-                    "$ref": "#/definitions/main.LoggingSettings"
+                    "$ref": "#/definitions/types.LoggingSettings"
                 },
                 "server": {
-                    "$ref": "#/definitions/main.ServerSettings"
+                    "$ref": "#/definitions/types.ServerSettings"
                 },
                 "sse": {
-                    "$ref": "#/definitions/main.SSESettings"
+                    "$ref": "#/definitions/types.SSESettings"
                 },
                 "websocket": {
-                    "$ref": "#/definitions/main.WebSocketSettings"
+                    "$ref": "#/definitions/types.WebSocketSettings"
                 }
             }
         },
-        "main.ServerSettings": {
+        "types.ServerSettings": {
             "type": "object",
             "properties": {
                 "enableProfiling": {
@@ -748,7 +819,7 @@ const docTemplate = `{
                 }
             }
         },
-        "main.WebSocketMessage": {
+        "types.WebSocketMessage": {
             "type": "object",
             "properties": {
                 "counter": {
@@ -773,7 +844,7 @@ const docTemplate = `{
                 }
             }
         },
-        "main.WebSocketSettings": {
+        "types.WebSocketSettings": {
             "type": "object",
             "properties": {
                 "enableBroadcast": {
@@ -832,7 +903,7 @@ var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
 	Host:             "api.responder.bjoernbartels.tech",
 	BasePath:         "/",
-	Schemes:          []string{"http", "ws"},
+	Schemes:          []string{"https", "ws"},
 	Title:            "Dummy Responder API",
 	Description:      "A configurable HTTP service for testing with WebSocket and SSE support",
 	InfoInstanceName: "swagger",

@@ -1,6 +1,6 @@
 basePath: /
 definitions:
-  main.Config:
+  types.Config:
     properties:
       contentType:
         example: application/json
@@ -24,7 +24,7 @@ definitions:
         example: 5s
         type: string
     type: object
-  main.DefaultSettings:
+  types.DefaultSettings:
     properties:
       contentType:
         example: text/plain
@@ -45,7 +45,19 @@ definitions:
         example: 200
         type: integer
     type: object
-  main.HealthResponse:
+  types.HTTPS:
+    properties:
+      certFile:
+        example: ./certs/cert.pem
+        type: string
+      enabled:
+        example: false
+        type: boolean
+      keyFile:
+        example: ./certs/key.pem
+        type: string
+    type: object
+  types.HealthResponse:
     properties:
       service:
         example: dummy-responder
@@ -57,7 +69,7 @@ definitions:
         example: "2025-08-30T09:17:30Z"
         type: string
     type: object
-  main.LoggingSettings:
+  types.LoggingSettings:
     properties:
       colorOutput:
         example: true
@@ -75,22 +87,60 @@ definitions:
         example: true
         type: boolean
     type: object
-  main.Response:
+  types.RequestInfo:
+    properties:
+      body: {}
+      clientIP:
+        example: 192.168.1.100
+        type: string
+      contentLength:
+        example: 1024
+        type: integer
+      contentType:
+        example: application/json
+        type: string
+      headers:
+        additionalProperties: true
+        type: object
+      host:
+        example: api.example.com
+        type: string
+      method:
+        example: GET
+        type: string
+      path:
+        example: /api/test
+        type: string
+      query:
+        example: param1=value1&param2=value2
+        type: string
+      remoteAddr:
+        example: 192.168.1.100:12345
+        type: string
+      userAgent:
+        example: curl/7.68.0
+        type: string
+      xForwardedFor:
+        example: 203.0.113.1
+        type: string
+      xRealIP:
+        example: 203.0.113.1
+        type: string
+    type: object
+  types.Response:
     properties:
       config:
-        $ref: '#/definitions/main.Config'
+        $ref: '#/definitions/types.Config'
       message:
         example: Hello World
         type: string
       requestInfo:
-        additionalProperties:
-          type: string
-        type: object
+        $ref: '#/definitions/types.RequestInfo'
       timestamp:
         example: "2025-08-30T09:17:30Z"
         type: string
     type: object
-  main.SSEEvent:
+  types.SSEEvent:
     properties:
       counter:
         example: 1
@@ -108,7 +158,7 @@ definitions:
         example: sse
         type: string
     type: object
-  main.SSESettings:
+  types.SSESettings:
     properties:
       enableEvents:
         example: true
@@ -126,20 +176,22 @@ definitions:
         example: 100
         type: integer
     type: object
-  main.ServerConfig:
+  types.ServerConfig:
     properties:
       defaults:
-        $ref: '#/definitions/main.DefaultSettings'
+        $ref: '#/definitions/types.DefaultSettings'
+      https:
+        $ref: '#/definitions/types.HTTPS'
       logging:
-        $ref: '#/definitions/main.LoggingSettings'
+        $ref: '#/definitions/types.LoggingSettings'
       server:
-        $ref: '#/definitions/main.ServerSettings'
+        $ref: '#/definitions/types.ServerSettings'
       sse:
-        $ref: '#/definitions/main.SSESettings'
+        $ref: '#/definitions/types.SSESettings'
       websocket:
-        $ref: '#/definitions/main.WebSocketSettings'
+        $ref: '#/definitions/types.WebSocketSettings'
     type: object
-  main.ServerSettings:
+  types.ServerSettings:
     properties:
       enableProfiling:
         example: false
@@ -160,7 +212,7 @@ definitions:
         example: 30
         type: integer
     type: object
-  main.WebSocketMessage:
+  types.WebSocketMessage:
     properties:
       counter:
         example: 1
@@ -178,7 +230,7 @@ definitions:
         example: websocket
         type: string
     type: object
-  main.WebSocketSettings:
+  types.WebSocketSettings:
     properties:
       enableBroadcast:
         example: true
@@ -253,19 +305,19 @@ paths:
         "200":
           description: Successful response
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "400":
           description: Bad request (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "404":
           description: Not found (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "500":
           description: Server error (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
       summary: Configurable HTTP response endpoint
       tags:
       - HTTP
@@ -308,19 +360,19 @@ paths:
         "200":
           description: Successful response
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "400":
           description: Bad request (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "404":
           description: Not found (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "500":
           description: Server error (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
       summary: Configurable HTTP response endpoint
       tags:
       - HTTP
@@ -363,19 +415,19 @@ paths:
         "200":
           description: Successful response
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "400":
           description: Bad request (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "404":
           description: Not found (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "500":
           description: Server error (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
       summary: Configurable HTTP response endpoint
       tags:
       - HTTP
@@ -418,19 +470,19 @@ paths:
         "200":
           description: Successful response
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "400":
           description: Bad request (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "404":
           description: Not found (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
         "500":
           description: Server error (if configured)
           schema:
-            $ref: '#/definitions/main.Response'
+            $ref: '#/definitions/types.Response'
       summary: Configurable HTTP response endpoint
       tags:
       - HTTP
@@ -443,7 +495,7 @@ paths:
         "200":
           description: Current configuration
           schema:
-            $ref: '#/definitions/main.ServerConfig'
+            $ref: '#/definitions/types.ServerConfig'
       summary: Get current configuration
       tags:
       - Config
@@ -469,7 +521,7 @@ paths:
         "200":
           description: SSE stream established
           schema:
-            $ref: '#/definitions/main.SSEEvent'
+            $ref: '#/definitions/types.SSEEvent'
       summary: Server-Sent Events endpoint
       tags:
       - SSE
@@ -484,7 +536,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.HealthResponse'
+            $ref: '#/definitions/types.HealthResponse'
       summary: Health check endpoint
       tags:
       - Health
@@ -510,7 +562,7 @@ paths:
         "200":
           description: SSE stream established
           schema:
-            $ref: '#/definitions/main.SSEEvent'
+            $ref: '#/definitions/types.SSEEvent'
       summary: Server-Sent Events endpoint
       tags:
       - SSE
@@ -552,12 +604,12 @@ paths:
         "101":
           description: WebSocket connection established
           schema:
-            $ref: '#/definitions/main.WebSocketMessage'
+            $ref: '#/definitions/types.WebSocketMessage'
       summary: WebSocket endpoint for real-time messaging
       tags:
       - WebSocket
 schemes:
-- http
+- https
 - ws
 swagger: "2.0"
 tags:

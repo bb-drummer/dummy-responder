@@ -16,11 +16,14 @@ hero:
       text: Live API
       link: https://api.responder.bjoernbartels.tech/
     - theme: alt
-      text: View API Docs
+      text: API Docs
       link: https://api.responder.bjoernbartels.tech/swagger/
     - theme: alt
-      text: Developer Guide
+      text: Developer
       link: /developer-guide
+    - theme: alt
+      text: '@GitLab'
+      link: https://gitlab.bjoernbartels.earth/devops/dummy-responder
 
 features:
   - icon: 🚀
@@ -38,9 +41,12 @@ features:
   - icon: 🧪
     title: Load Testing Friendly
     details: Built-in examples and scripts for k6, curl, and CI/CD integration to stress-test your applications.
+  - icon: 🏗️
+    title: Modular Architecture
+    details: Clean package structure with separated concerns for easy maintenance, testing, and extension.
   - icon: 📝
-    title: Rich Logging
-    details: Comprehensive request/response logging with timestamps and client information for debugging.
+    title: Lightweight & Simple
+    details: Minimal console output focused on essential information. Clean, simple design without extensive logging overhead.
 
 footer:
   message: Released under the MIT License
@@ -59,7 +65,7 @@ make build
 ./dummy-responder
 
 # Or use go run
-go run main.go
+go run ./cmd/dummy-responder
 ```
 
 ```bash [Docker]
@@ -117,7 +123,7 @@ Unlike generic mock services, [dummy-responder] is specifically designed for tes
 Works out of the box with sensible defaults, but highly configurable when you need specific behaviors. No complex setup files or external dependencies.
 
 **📈 Production-Ready Architecture**  
-Built with Go for performance and reliability. Includes proper error handling, graceful shutdowns, and structured logging suitable for production environments.
+Built with Go for performance and reliability using a modular package structure. Includes proper error handling, graceful shutdowns, and essential operational visibility.
 
 **🌐 Modern Web Standards**  
 Supports the latest web technologies including WebSockets for real-time communication and Server-Sent Events for live data streaming.

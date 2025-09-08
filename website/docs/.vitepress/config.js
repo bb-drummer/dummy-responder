@@ -10,21 +10,22 @@ export default withMermaid({
     head: [['link', { rel: 'icon', href: '/favicon.ico' }]],
     lastUpdated: true,
     editLink: {
-      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/edit/main/website/docs/:path',
+      pattern: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/edit/master/website/docs/:path',
       text: 'Edit this page on GitLab'
     },
     search: {
       provider: 'local'
     },
     footer: {
-      message: 'Released under the MIT License... (see LICENSE.md)',
-      copyright: 'Copyright © 2025 [bjoernbartels.earth]'
+      message: 'Version: <VERSION> - Released under the MIT License... (see LICENSE.md)',
+      copyright: `Copyright © ${new Date().getFullYear()} [bjoernbartels.earth]`
     },
     nav: [
       { text: 'User Guide', link: '/user-guide' },
       { text: 'Documentation', link: '/arc42' },
       { text: 'Developer Guide', link: '/developer-guide' },
-      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' }
+      { text: 'API Docs', link: 'http://api.responder.bjoernbartels.tech/swagger/' },
+      { text: '@GitLab', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' }
     ],
     sidebar: [
       {
@@ -58,9 +59,9 @@ export default withMermaid({
         text: 'External Links',
         collapsed: true,
         items: [
-          { text: 'GitHub Repository', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' },
+          { text: 'Repository', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder' },
           { text: 'Docker Hub', link: 'https://hub.docker.com/r/bbdrummer/dummy-responder' },
-          { text: 'Issues & Support', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/issues' }
+          { text: 'Issues & Support', link: 'https://gitlab.bjoernbartels.earth/devops/dummy-responder/-/issues' }
         ]
       },
       {

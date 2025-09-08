@@ -3,12 +3,16 @@
 # Uncomment and modify values as needed
 
 server:
-    port: "9000"
+    port: "8080"
     host: 0.0.0.0
     readTimeout: 30
     writeTimeout: 30
     maxConnections: 1000
     enableProfiling: false
+https:
+    enabled: true
+    certFile: ./.cert/cert.pem
+    keyFile: ./.cert/key.pem
 defaults:
     responseCode: 200
     message: Hello, World!

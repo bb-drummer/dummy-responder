@@ -117,6 +117,36 @@ wscat -c "ws://localhost:8080/ws?wsInterval=500ms&message=Fast%20Updates"
 curl "http://localhost:8080/sse?sseInterval=5s&message=Slow%20Events"
 ```
 
+### 📋 Request Data Capture
+The Dummy Responder captures comprehensive request information, making it perfect for debugging and API testing:
+
+```bash
+# Test with JSON body and custom headers
+curl -X POST "http://localhost:8080/?message=API%20Test" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer token123" \
+  -H "X-API-Key: secret-key" \
+  -d '{"user": "john", "action": "login", "device": "mobile"}'
+
+# Test with plain text body
+curl -X POST "http://localhost:8080/" \
+  -H "Content-Type: text/plain" \
+  -H "X-Source: test-script" \
+  -d "Plain text payload for testing"
+
+# All request headers are captured
+curl "http://localhost:8080/" \
+  -H "User-Agent: MyApp/1.0" \
+  -H "Accept-Language: en-US" \
+  -H "X-Custom-Header: custom-value"
+```
+
+**Request data captured includes:**
+- 🔍 **All HTTP headers** - Including custom headers, authorization, user-agent, etc.
+- 📄 **Request body** - JSON objects are parsed, plain text stored as strings
+- 🌐 **Network information** - Client IP, proxy headers, host information
+- 📊 **Content metadata** - Content-Type, Content-Length, encoding details
+
 ## 🔧 Configuration
 
 The Dummy Responder supports multiple configuration methods with the following priority order:
@@ -272,13 +302,34 @@ The service is stateless and lightweight (~10MB container), making it perfect fo
 {
   "message": "Custom message or OK",
   "requestInfo": {
-    "method": "GET",
-    "path": "/",
-    "userAgent": "curl/7.68.0",
-    "remoteAddr": "127.0.0.1:12345",
-    "query": "responseCode=200&message=Hello"
+    "method": "POST",
+    "path": "/api/test",
+    "userAgent": "curl/8.7.1",
+    "clientIP": "192.168.1.100",
+    "remoteAddr": "192.168.1.100:12345",
+    "query": "responseCode=200&message=Hello",
+    "xForwardedFor": "203.0.113.1",
+    "xRealIP": "203.0.113.1",
+    "host": "api.example.com",
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer token123",
+      "X-API-Key": "secret-key",
+      "User-Agent": "curl/8.7.1",
+      "Accept": "*/*"
+    },
+    "body": {
+      "user": "john",
+      "action": "login",
+      "metadata": {
+        "ip": "192.168.1.1",
+        "device": "mobile"
+      }
+    },
+    "contentLength": 85,
+    "contentType": "application/json"
   },
-  "timestamp": "2025-08-29T14:30:00Z",
+  "timestamp": "2025-09-07T21:30:00Z",
   "config": {
     "responseCode": 200,
     "failureRate": 0.1,
